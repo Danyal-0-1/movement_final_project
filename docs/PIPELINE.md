@@ -96,4 +96,117 @@ what the live run published, byte for byte. `mesquite-bridge replay <dir> --veri
 **Tests.** 25: the conventions above; the configuration defaults against the brief; overrides, unknown keys and bad
 values; the hash; the clocks; the random generator.
 
+### S1 — sources (`src/sources/`) — complete
+
+**Job.** Deliver bytes, each chunk stamped with its arrival time. Three sources share one interface (`Source`).
+
+```ts
+interface Chunk { bytes: Uint8Array; tArrivalNs: bigint; tWallMs: number }
+interface Source {
+  start(onChunk: (c: Chunk) => void): Promise<void>;
+  stop(): Promise<void>;
+  write?(bytes: Uint8Array): Promise<void>;   // serial only; used by the hub commands
+  readonly done: Promise<void>;               // a finite source has delivered its last chunk
+  describe(): string;
+}
+```
+
+**`simulator.ts`** produces the exact byte stream of the hub with the encoder the tests pin. Picture each pod as
+two metronomes: the sensor decodes a sample about 55 times a second, and the radio sends the newest sample about
+32 times a second. The simulator keeps its own clock, so the same seed gives the same chunks with the same stamps.
+It also keeps the truth it planted, so that tests can check what later stages recover.
+
+What can be set (`simulator:` in the configuration, or `--set simulator.…`):
+
+| Setting | Meaning |
+|---|---|
+| `seed` | the same seed gives the same bytes |
+| `pods` | `null` for ids 0–14, or a list: `{ id, motion, orientation, driftDegPerMin, noiseDegRms, lossPercent, sensorDropout }` |
+| `motion` | `{kind: still}`, `{kind: swing, axis, amplitudeDeg, periodS}`, `{kind: turn, axis, rateDegPerS}`, `{kind: csv, path}` (rows of `t_s,x,y,z,w`) |
+| `sensorHz`, `txHz` | 55 and 32 |
+| `sensorDropout` | the share of sensor samples never decoded; this is what makes held frames (decision D-09) |
+| `lossPercent`, `noiseDegRms`, `driftDegPerMin` | radio loss, noise, heading drift |
+| `restarts` | `[{ id, atS, offlineS }]`; the pod behaves as brief §2.8 says |
+| `battery`, `hubStatus`, `phone` | battery decay, the hub's two status lines a second, the phone line at 60 Hz |
+| `chunkMs`, `splitProb` | how bytes are handed over, and how often a hand-over cuts a record in two |
+
+**`replay.ts`** reads `raw.bin` and `index.csv` of a session and feeds the same bytes back, in the same chunks, with
+the same stamps. The speed (`1`, a factor, `max`, or stepped by hand) changes only how long it takes.
+
+**`serial.ts`** is the live hub. It stamps every read at once, passes large reads on in pieces of at most 2048
+bytes, sends heartbeats while the line is quiet, and reconnects by itself after an unplug. A reconnect never sends
+anything. The only bytes it ever writes are those handed to `write()` by the hub commands. The port sits behind a
+small interface, so all of this is tested with a fake port.
+
+**Tests.** 32 (replay is tested with the recorder, under S2): the simulator's stream is clean and repeatable;
+rates; held frames, loss, drift, the restart behaviour of §2.8 (jump to identity, heading re-zeroed, tilt back with
+τ = 4.7 s, within 2° after 16 s), battery, motions; the serial source's stamps, pieces, heartbeats, reconnect,
+renamed port, and that it never writes on its own.
+
+### S2 — recorder (`src/log/`) — complete
+
+**Job.** Tap every chunk to disk before anything can change it. One folder per run:
+
+| File | Contents |
+|---|---|
+| `meta.json` | bridge version, the full configuration and its hash, the source, the start time |
+| `raw.bin` | the exact bytes as received |
+| `index.csv` | `offset,length,t_arrival_ns,t_wall_ms` for each chunk, heartbeats included |
+| `frames.csv` | one decoded row per record, with what S4 found (written by the pipeline) |
+| `summary.json` | on a clean stop: counters, health, and the SHA-256 of everything published |
+
+The files are append-only and flushed to disk every second, so a crash loses at most the last second. A crashed
+session still replays up to its last complete chunk.
+
+**Tests.** 15, recorder and replay together. The proof asked for by the brief: **simulate → record → replay → parse
+gives identical records**, and identical chunks, bytes and stamps; replay at every speed, stepped, and after a
+crash.
+
+### S3 — parser (`src/protocol/`) — complete
+
+**Job.** Cut the stream into records by the rules of brief §2.2, exactly. The rules are written out in
+`docs/PROTOCOL.md`. The parser never guesses: when it cannot decide yet, it waits for more bytes; everything it
+drops, it counts (`ParserCounters`).
+
+```ts
+type Rec =
+  | { kind: 'pod'; id; name; batt; q; count; ms; legacy?; tArrivalNs }
+  | { kind: 'status'; text; tArrivalNs }
+  | { kind: 'phone'; q; pos?; tArrivalNs };
+```
+
+`encode.ts` is the other direction: it builds pod frames, status records and JSON lines for the simulator and the
+tests, and command frames for the hub. It refuses any command but ping and reboot.
+
+**Tests.** 40: the four golden vectors; 10,000 random quaternions round-trip within 1/32767; truncation toward zero;
+a false sync skips exactly one byte; a bad id does not consume 16 bytes; a JSON line is abandoned at a sync word,
+even one cut in two by a chunk boundary; the 512-byte line limit (512 accepted, 513 not); the 2 s stall; the
+4096-byte buffer bound; and a stream with every kind of record and trouble, split at **every possible byte
+boundary**, decodes identically.
+
+### S4 — pod state (`src/state/`) — complete
+
+**Job.** Say what the bridge knows about each pod packet, and about each pod over time.
+
+```ts
+interface PodSample { rec; held: boolean; gap: number; restart: boolean; status: 'fresh'|'held'|'stale'|'lost' }
+```
+
+- **held**: the same `ms` as the pod's previous packet. The pod had no new sensor sample.
+- **gap**: packets missing from `count`. They were lost in the radio.
+- **restart**: the pod's counters jumped, and its orientation snapped to near identity. The arrival clock tells how
+  far `count` and `ms` should have moved; a counter that is somewhere else, beyond what its wrap explains, has
+  jumped. If the orientation is near identity the restart is flagged at once; otherwise the next packet decides
+  between a restart and a single corrupt packet (a *glitch*). The rule is spelled out in decision D-11.
+- **status**: `fresh` (a new sample in the last 100 ms), `held` (packets, but no new sample), `stale` (no packet for
+  250 ms), `lost` (no packet for 2 s).
+
+`Health` gives, per pod: packets/s, unique samples/s, held fraction, loss fraction (over the last 2 s), battery,
+and totals of packets, held frames, lost packets, restarts and glitches.
+
+**Tests.** 21: by hand (wraps of `count` and `ms` are not restarts; a long silence is loss; a run of held frames is
+not a restart; a restart near identity; a restart seen late; one corrupt packet), and on simulated streams with
+known truth: the tracker finds **exactly** the planted held frames and lost packets, and every planted restart
+once, at the first packet after the boot; no false restarts over 2200 s (where `count` wraps) or under heavy loss.
+
 *The sections for the later stages are added as those stages are built.*
