@@ -209,4 +209,49 @@ not a restart; a restart near identity; a restart seen late; one corrupt packet)
 known truth: the tracker finds **exactly** the planted held frames and lost packets, and every planted restart
 once, at the first packet after the boot; no false restarts over 2200 s (where `count` wraps) or under heavy loss.
 
-*The sections for the later stages are added as those stages are built.*
+### S5 — orientation (`src/orient/`) — map only
+
+**Job.** Turn a pod quaternion into what an application wants.
+
+- `frames.ts` — **built.** Normalises the quaternion and maps it to the app frame, `(x, y, z, w) → (y, z, x, w)`,
+  with a per-pod override (any proper rotation; mirrors are rejected) and a per-pod `conjugate` switch. The phone
+  passes through, with an optional half turn about +Y.
+- `zero.ts` — **interface only.** TODO(M3, brief §3.4): the world delta D = q ⊗ q_ref⁻¹.
+- `register.ts` — **interface only.** TODO(M3, brief §3.4): heading registration at a "box" moment.
+
+**Tests.** 13: the map has determinant +1 and takes pod +Z to app +Y; it is a true change of basis; all 24 proper
+signed permutations are accepted and all 24 mirrors rejected.
+
+### S6 — channels (`src/channels/`) — interface and the `none` filter
+
+**Job.** The processing chain for one object: `pod → (map → zero / registration) → filter → mapping`.
+
+- `channel.ts` — **built as pass-through.** Every pod has one channel, named after the pod, with the `none` filter.
+- `filters/none.ts` — **built.**
+- `filters/slerp.ts`, `oneeuro.ts`, `kalman.ts` — **interface only.** TODO(M4, brief §3.5).
+- `mapping.ts` — **interface only.** TODO(M3, brief §3.6): gain, axis-lock, swing-only, invert, clamp, offset, value.
+- `svd_tools.ts` — **interface only.** TODO(M4, brief §3.7): averaging, alignment, principal axis.
+
+**Tests.** 3.
+
+### S7 — outputs and control (`src/outputs/`, `src/control/`) — pod quat/raw/state; ping only
+
+**Job.** Publish, and take commands. The addresses are in `docs/PROTOCOL.md`.
+
+- `osc.ts` — **built.** A small OSC codec (cross-checked against the `osc-min` library), a UDP sender to any number
+  of targets, and the control listener on port 9001.
+- `ws.ts` — **built.** `/frames` (JSON, with the arrival time), `/raw` (the byte stream, unmodified), `/control`.
+- `control/commands.ts` — **ping only.** The commands of later milestones are recognised and answered
+  "not implemented yet". TODO(M3).
+- `control/hub_commands.ts` — **ping only.** Reboot is deliberately not implemented: nothing in the bridge can put a
+  reboot frame on the wire, and a test checks that. TODO(M5): the guarded button.
+
+**Tests.** 25: the codec; UDP; the hub-command safety checks; and the **walking skeleton**: simulator → pipeline →
+OSC and WebSocket → a test client that receives *every* message on both transports and checks each one; the `/raw`
+path byte for byte; `/control`; and the determinism check on the published bytes.
+
+### S8 — consumers — README stubs only
+
+- `max/Mesquite/` — the Max package. M5, brief §3.10.
+- `src/bench/` — the sensor test bench. M6, brief §3.8.
+- `web/` — the dashboard. M7, brief §3.11.
