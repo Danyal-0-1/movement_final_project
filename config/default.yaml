@@ -1,0 +1,87 @@
+# Mesquite Bridge: every default value, in one place.
+# A value is from the brief (§ given), or it is marked `assumption` or `decision` (see docs/DECISIONS.md).
+# Override with a file (--config my.yaml) or on the command line (--set osc.targets.0.port=9100).
+
+serial:
+  path: null            # null: the remembered port, else the only likely hub port (§2.4)
+  baudRate: 115200      # §2.4; ignored by the hub's native USB
+  reconnectMs: 1000     # assumption: retry interval after an unplug
+  maxChunkBytes: 2048   # decision D-07: one read is passed on in pieces no larger than this
+
+sources:
+  heartbeatMs: 100      # decision D-05: an empty chunk when no bytes arrive, so time still moves
+
+log:
+  dir: sessions         # one folder per run (§3.2)
+  fsyncMs: 1000         # §3.2: a crash may lose at most the last second
+
+parser:
+  maxLineBytes: 512     # §2.2 rule 2
+  lineStallMs: 2000     # §2.2 rule 2
+  maxBufferBytes: 4096  # §2.2 rule 4
+
+state:
+  freshMs: 100          # §3.1: a new sample in the last 100 ms
+  staleMs: 250          # §3.1: no packet for 250 ms
+  lostMs: 2000          # §3.1: no packet for 2 s
+  rateWindowS: 2        # assumption: the window for packets/s, held fraction and loss
+  publishMs: 250        # assumption: how often /state is published for every pod
+  restart:
+    nominalTxHz: 32     # §2.5: each pod transmits at about 32 Hz
+    countTolFraction: 0.25   # assumption: `count` may run this much ahead of 32 Hz before it is a jump
+    countTolPackets: 8       # assumption: plus this many packets
+    msTolMs: 250             # assumption: `ms` may disagree with the arrival clock by this much
+    msTolFraction: 0.002     # assumption: plus this fraction of the elapsed time (pod clock error)
+    identityDeg: 30          # assumption: "near identity" for the orientation snap (§3.1)
+
+orient:
+  # (x, y, z, w)_pod -> (y, z, x, w)_app (§2.7). Rows give the app x, y, z as combinations of the pod x, y, z.
+  podToApp: [[0, 1, 0], [0, 0, 1], [1, 0, 0]]
+  pods: {}              # per-pod overrides, e.g. { LeftHand: { conjugate: true, map: [[...],[...],[...]] } }
+  phone:
+    halfTurnY: false    # §2.7: the page's extra half turn about +Y, offered as an option (decision D-12)
+
+channels:
+  defaultFilter: none   # session 1: every pod has one pass-through channel
+
+# Filter defaults of §3.5. The filters themselves arrive in M4.
+filters:
+  slerp: { tauS: 0.05 }
+  oneeuro: { fMinHz: 1.0, beta: 0.02, dCutoffHz: 1.0 }
+  deadband: { angleDeg: 0.5 }
+  holdGuard: true
+
+osc:
+  targets: [{ host: 127.0.0.1, port: 9000 }]   # §3.3
+  controlHost: 127.0.0.1
+  controlPort: 9001     # §3.3
+
+ws:
+  host: 127.0.0.1
+  port: 8765            # §3.3
+
+output:
+  timing: on-arrival    # §3.3; `fixed N Hz` arrives in M4
+
+simulator:
+  seed: 1
+  startWallMs: null     # null: the wall clock at start; a number makes the whole session reproducible
+  chunkMs: 4            # assumption: how often the USB side hands over bytes
+  splitProb: 0.05       # assumption: chance that a hand-over cuts a record in two
+  radioLatencyMs: 2     # assumption
+  radioJitterMs: 1      # assumption
+  sensorHz: 55          # §2.5
+  txHz: 32              # §2.5
+  sensorDropout: 0.2    # assumption (D-09): share of sensor samples never decoded; this is what makes held frames
+  lossPercent: 0        # radio loss
+  noiseDegRms: 0.02     # assumption
+  driftDegPerMin: 0     # heading drift (§2.8 gives measured values to plant)
+  warmupDriftDegPerMin: 0   # extra drift just after power-on (§2.8: up to about 2)
+  warmupTauS: 120       # assumption: how fast that extra drift fades
+  restartTauS: 4.7      # §2.8: tilt returns to gravity with this time constant
+  restartOfflineS: 1.0  # assumption: how long a restarting pod is silent
+  battery: { startPercent: 90, decayPercentPerHour: 10 }   # assumption
+  hubStatus: { enabled: true }      # two lines a second, "I1 rx=…" and "I2 rssi=…" (§2.2)
+  phone: { enabled: true, hz: 60, position: true }          # §3.9
+  pods: null            # null: ids 0–14, each swinging gently. Else a list, see docs/PIPELINE.md (S1)
+  restarts: []          # e.g. [{ id: 5, atS: 10 }]

@@ -1,0 +1,6 @@
+# Golden vectors of the Mesquite byte stream (brief §2.2). The tests pin these exactly.
+# Format: name: hex bytes
+pod_lefthand:   AA 55 05 57 00 00 00 00 00 00 FF 7F 02 01 34 12
+pod_leftleg:    AA 55 0A 64 01 C0 FF 3F 01 C0 FF 3F FF FF 00 00
+status_hello:   AA 55 FE 05 68 65 6C 6C 6F
+cmd_reboot_all: AA 55 FC 01 00 01

@@ -1,0 +1,42 @@
+{
+  "name": "mesquite-bridge",
+  "version": "0.1.0",
+  "description": "Local service that owns the Mesquite hub's USB port and publishes clean, timestamped orientation data over OSC and WebSocket.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "mesquite-bridge": "dist/src/cli.js"
+  },
+  "files": [
+    "dist",
+    "config",
+    "docs",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "bridge": "tsx src/cli.ts",
+    "perf": "tsx scripts/perf.ts"
+  },
+  "dependencies": {
+    "serialport": "^13.0.0",
+    "ws": "^8.23.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/ws": "^8.18.2",
+    "eslint": "^10.15.0",
+    "osc-min": "^2.1.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
