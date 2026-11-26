@@ -57,3 +57,39 @@ Where it ran: a cloud Linux workspace, Node 22, no USB port, no Max. See decisio
 
 **Open**
 - All restart thresholds are assumptions until checked on the suit.
+
+### M2 — the walking skeleton, the serial source, health
+
+**Done**
+- S5 as a pass-through: normalise, then the app-frame map of §2.7, with per-pod `conjugate` and map override.
+- S6 as a pass-through: one channel per pod with the `none` filter.
+- S7: OSC over UDP, the WebSocket paths `/frames`, `/raw` and `/control`, the control listener; ping only.
+- `src/pipeline.ts`, which wires S1 → S7 and keeps a SHA-256 of everything published.
+- The serial source: stamping, pieces, heartbeats, reconnect; behind an interface, tested with a fake port.
+- The command line: `serve`, `record`, `replay`, `simulate`, `list-ports`, `check`.
+- Typed interfaces and `TODO`s for the later stages: zero, registration, filters, mappings, SVD tools.
+- The documentation set: `README.md`, `PIPELINE.md`, `PROTOCOL.md`, `DECISIONS.md`, `REPORT.md`,
+  `NEXT_SESSION.md`.
+
+**Tested** (55 more tests; 174 in all, lint and type-check clean)
+- The gate of M2: a test client receives **every** message from the simulator over OSC and over WebSocket and
+  checks each one; every pod's `quat`, `raw` and `state` arrives.
+- The map has determinant +1 and takes pod +Z to app +Y; mirrors are rejected.
+- A replay of a recorded session publishes the same bytes as the live run (rule 0.7).
+- The OSC codec agrees with the `osc-min` library byte for byte.
+- Safety: ping writes exactly `AA 55 FC 02 00 02`; nothing can send reboot; a reconnect writes nothing.
+
+**Checked by hand, from the command line**
+- `serve --source simulate` in one process and `check --pods 15` in another: `CHECK OK`, 4598 OSC messages and
+  4577 WebSocket messages in 4 s, 0 problems.
+- `replay --verify` of that live session: `VERIFY OK`, 10,260 messages.
+- The real serial code through a pseudo-terminal (`scripts/fake_hub.py`): 100,879 bytes received, identical to
+  what was sent; the only bytes the bridge wrote were the ping that was asked for; the recorded session verified.
+- Performance (`npm run perf`, 17 pods at 32 Hz plus the phone at 60 Hz, 60 s): median 15.6 µs per record,
+  p99 81 µs. The brief asks for a median under 1 ms.
+
+**Open**
+- **Nothing has run against a real hub.** No 10-minute live session yet (the second half of the M2 gate).
+- **Nothing has been opened in Max.**
+- The four start-of-session questions are unanswered (D-01).
+- No remote, so no pull requests; milestones are `--no-ff` merges (D-18).
