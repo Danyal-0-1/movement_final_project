@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+sessions/
+*.log
+.DS_Store
+.vitest/
