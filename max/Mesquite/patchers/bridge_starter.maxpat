@@ -1577,7 +1577,7 @@
                 "box": {
                     "id": "floor",
                     "maxclass": "newobj",
-                    "text": "jit.gl.gridshape mesquite @shape plane @dim 31 11 @poly_mode 1 1 @lighting_enable 0 @color 0.32 0.34 0.4 1. @scale 3. 1. 1. @rotatexyz -90. 0. 0. @position 0. -0.7 0.",
+                    "text": "jit.gl.gridshape mesquite @shape plane @dim 31 11 @poly_mode 1 1 @lighting_enable 0 @color 0.32 0.34 0.4 1. @scale 3.6 1. 1. @rotatexyz -90. 0. 0. @position 0. -0.7 0.",
                     "numinlets": 1,
                     "numoutlets": 2,
                     "outlettype": [
@@ -1595,9 +1595,9 @@
             },
             {
                 "box": {
-                    "id": "h_axes",
+                    "id": "h_size",
                     "maxclass": "comment",
-                    "text": "faint fixed axes at each marker: where its cones point at rest",
+                    "text": "marker size, all three (0.1 to 3; above 1.5 they touch)",
                     "numinlets": 1,
                     "numoutlets": 0,
                     "linecount": 1,
@@ -1605,8 +1605,120 @@
                     "patching_rect": [
                         880.0,
                         244.0,
-                        400.0,
+                        405.0,
                         21.0
+                    ]
+                }
+            },
+            {
+                "box": {
+                    "id": "m_s07",
+                    "maxclass": "message",
+                    "text": "0.7",
+                    "numinlets": 2,
+                    "numoutlets": 1,
+                    "outlettype": [
+                        ""
+                    ],
+                    "patching_rect": [
+                        880.0,
+                        270.0,
+                        34.0,
+                        22.0
+                    ]
+                }
+            },
+            {
+                "box": {
+                    "id": "m_s1",
+                    "maxclass": "message",
+                    "text": "1.",
+                    "numinlets": 2,
+                    "numoutlets": 1,
+                    "outlettype": [
+                        ""
+                    ],
+                    "patching_rect": [
+                        918.0,
+                        270.0,
+                        30.0,
+                        22.0
+                    ]
+                }
+            },
+            {
+                "box": {
+                    "id": "m_s13",
+                    "maxclass": "message",
+                    "text": "1.3",
+                    "numinlets": 2,
+                    "numoutlets": 1,
+                    "outlettype": [
+                        ""
+                    ],
+                    "patching_rect": [
+                        952.0,
+                        270.0,
+                        34.0,
+                        22.0
+                    ]
+                }
+            },
+            {
+                "box": {
+                    "id": "m_s15",
+                    "maxclass": "message",
+                    "text": "1.5",
+                    "numinlets": 2,
+                    "numoutlets": 1,
+                    "outlettype": [
+                        ""
+                    ],
+                    "patching_rect": [
+                        990.0,
+                        270.0,
+                        34.0,
+                        22.0
+                    ]
+                }
+            },
+            {
+                "box": {
+                    "id": "f_size",
+                    "maxclass": "flonum",
+                    "numinlets": 1,
+                    "numoutlets": 2,
+                    "outlettype": [
+                        "",
+                        "bang"
+                    ],
+                    "patching_rect": [
+                        1040.0,
+                        270.0,
+                        60.0,
+                        22.0
+                    ],
+                    "parameter_enable": 0,
+                    "format": 6,
+                    "minimum": 0.1,
+                    "maximum": 3.0
+                }
+            },
+            {
+                "box": {
+                    "id": "m_scale",
+                    "maxclass": "message",
+                    "text": "scale $1 $1 $1",
+                    "numinlets": 2,
+                    "numoutlets": 1,
+                    "outlettype": [
+                        ""
+                    ],
+                    "patching_rect": [
+                        1040.0,
+                        300.0,
+                        110.0,
+                        22.0
                     ]
                 }
             },
@@ -1621,8 +1733,8 @@
                         "bang"
                     ],
                     "patching_rect": [
-                        880.0,
-                        268.0,
+                        1170.0,
+                        270.0,
                         70.0,
                         22.0
                     ]
@@ -1630,56 +1742,53 @@
             },
             {
                 "box": {
-                    "id": "sketch",
-                    "maxclass": "newobj",
-                    "text": "jit.gl.sketch mesquite @lighting_enable 0",
-                    "numinlets": 1,
-                    "numoutlets": 2,
-                    "outlettype": [
-                        "",
-                        ""
-                    ],
-                    "patching_rect": [
-                        960.0,
-                        268.0,
-                        220.0,
-                        22.0
-                    ]
-                }
-            },
-            {
-                "box": {
-                    "id": "m_sketch",
+                    "id": "m_size_init",
                     "maxclass": "message",
-                    "text": "reset, glcolor 0.55 0.2 0.2 1., linesegment -1.8 0 0 -1.05 0 0, glcolor 0.2 0.55 0.2 1., linesegment -1.8 0 0 -1.8 0.75 0, glcolor 0.2 0.3 0.6 1., linesegment -1.8 0 0 -1.8 0 0.75, glcolor 0.55 0.2 0.2 1., linesegment 0 0 0 0.75 0 0, glcolor 0.2 0.55 0.2 1., linesegment 0 0 0 0 0.75 0, glcolor 0.2 0.3 0.6 1., linesegment 0 0 0 0 0 0.75, glcolor 0.55 0.2 0.2 1., linesegment 1.8 0 0 2.55 0 0, glcolor 0.2 0.55 0.2 1., linesegment 1.8 0 0 1.8 0.75 0, glcolor 0.2 0.3 0.6 1., linesegment 1.8 0 0 1.8 0 0.75",
+                    "text": "1.",
                     "numinlets": 2,
                     "numoutlets": 1,
                     "outlettype": [
                         ""
                     ],
                     "patching_rect": [
-                        880.0,
-                        298.0,
-                        405.0,
-                        78.0
-                    ],
-                    "linecount": 5
+                        1240.0,
+                        270.0,
+                        30.0,
+                        22.0
+                    ]
+                }
+            },
+            {
+                "box": {
+                    "id": "c_size",
+                    "maxclass": "comment",
+                    "text": "the size at opening",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "linecount": 1,
+                    "fontsize": 12.0,
+                    "patching_rect": [
+                        1170.0,
+                        300.0,
+                        115.0,
+                        21.0
+                    ]
                 }
             },
             {
                 "box": {
                     "id": "h_markers",
                     "maxclass": "comment",
-                    "text": "left: full   middle: half   right: abs (double-click a marker box to see inside)",
+                    "text": "left: full   middle: half   right: abs (lock the patch, then double-click a marker box to see inside)",
                     "numinlets": 1,
                     "numoutlets": 0,
-                    "linecount": 1,
+                    "linecount": 2,
                     "fontsize": 12.0,
                     "patching_rect": [
                         880.0,
                         392.0,
                         405.0,
-                        21.0
+                        36.0
                     ]
                 }
             },
@@ -1695,7 +1804,7 @@
                     ],
                     "patching_rect": [
                         880.0,
-                        420.0,
+                        432.0,
                         95.0,
                         22.0
                     ]
@@ -1706,12 +1815,12 @@
                     "id": "mk_full",
                     "maxclass": "newobj",
                     "text": "p marker-full",
-                    "numinlets": 1,
+                    "numinlets": 2,
                     "numoutlets": 0,
                     "outlettype": [],
                     "patching_rect": [
                         990.0,
-                        420.0,
+                        432.0,
                         120.0,
                         22.0
                     ],
@@ -1757,8 +1866,8 @@
                         "rect": [
                             80.0,
                             120.0,
-                            600.0,
-                            330.0
+                            700.0,
+                            450.0
                         ],
                         "description": "orientation marker for channel full",
                         "boxes": [
@@ -1783,17 +1892,53 @@
                             },
                             {
                                 "box": {
+                                    "id": "in_size",
+                                    "comment": "scale s s s (the marker size)",
+                                    "index": 2,
+                                    "maxclass": "inlet",
+                                    "numinlets": 0,
+                                    "numoutlets": 1,
+                                    "outlettype": [
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        20.0,
+                                        30.0,
+                                        30.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
                                     "id": "c",
                                     "maxclass": "comment",
-                                    "text": "full: a flat body and three cones, red +X, green +Y, blue +Z",
+                                    "text": "full: turns with the channel",
                                     "numinlets": 1,
                                     "numoutlets": 0,
                                     "linecount": 1,
                                     "fontsize": 12.0,
                                     "patching_rect": [
-                                        70.0,
+                                        60.0,
                                         24.0,
-                                        380.0,
+                                        280.0,
+                                        21.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "c_size",
+                                    "maxclass": "comment",
+                                    "text": "the size of this marker",
+                                    "numinlets": 1,
+                                    "numoutlets": 0,
+                                    "linecount": 1,
+                                    "fontsize": 12.0,
+                                    "patching_rect": [
+                                        400.0,
+                                        24.0,
+                                        200.0,
                                         21.0
                                     ]
                                 }
@@ -1802,7 +1947,7 @@
                                 "box": {
                                     "id": "node",
                                     "maxclass": "newobj",
-                                    "text": "jit.anim.node @position -1.8 0. 0.",
+                                    "text": "jit.anim.node @position -2.4 0. 0.",
                                     "numinlets": 1,
                                     "numoutlets": 2,
                                     "outlettype": [
@@ -1819,6 +1964,42 @@
                             },
                             {
                                 "box": {
+                                    "id": "node_rest",
+                                    "maxclass": "newobj",
+                                    "text": "jit.anim.node @position -2.4 0. 0.",
+                                    "numinlets": 1,
+                                    "numoutlets": 2,
+                                    "outlettype": [
+                                        "",
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        70.0,
+                                        220.0,
+                                        22.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "c_parts",
+                                    "maxclass": "comment",
+                                    "text": "a flat body; red +X, green +Y, blue +Z",
+                                    "numinlets": 1,
+                                    "numoutlets": 0,
+                                    "linecount": 1,
+                                    "fontsize": 12.0,
+                                    "patching_rect": [
+                                        20.0,
+                                        102.0,
+                                        320.0,
+                                        21.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
                                     "id": "g_body",
                                     "maxclass": "newobj",
                                     "text": "jit.gl.gridshape mesquite @lighting_enable 1 @smooth_shading 1 @shape cube @scale 0.45 0.07 0.25 @color 0.45 0.75 1. 1.",
@@ -1829,12 +2010,12 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        110.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        126.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
                                 }
                             },
                             {
@@ -1849,12 +2030,12 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        158.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        200.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
                                 }
                             },
                             {
@@ -1869,12 +2050,12 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        206.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        274.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
                                 }
                             },
                             {
@@ -1889,12 +2070,85 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        254.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        348.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "c_rest",
+                                    "maxclass": "comment",
+                                    "text": "faint fixed axes: where the cones point at rest",
+                                    "numinlets": 1,
+                                    "numoutlets": 0,
+                                    "linecount": 1,
+                                    "fontsize": 12.0,
+                                    "patching_rect": [
+                                        360.0,
+                                        102.0,
+                                        300.0,
+                                        21.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "lb",
+                                    "maxclass": "newobj",
+                                    "text": "loadbang",
+                                    "numinlets": 1,
+                                    "numoutlets": 1,
+                                    "outlettype": [
+                                        "bang"
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        126.0,
+                                        70.0,
+                                        22.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "m_axes",
+                                    "maxclass": "message",
+                                    "text": "reset, glcolor 0.55 0.2 0.2 1., linesegment 0 0 0 0.75 0 0, glcolor 0.2 0.55 0.2 1., linesegment 0 0 0 0 0.75 0, glcolor 0.2 0.3 0.6 1., linesegment 0 0 0 0 0 0.75",
+                                    "numinlets": 2,
+                                    "numoutlets": 1,
+                                    "outlettype": [
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        156.0,
+                                        300.0,
+                                        64.0
+                                    ],
+                                    "linecount": 4
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "sketch",
+                                    "maxclass": "newobj",
+                                    "text": "jit.gl.sketch mesquite @lighting_enable 0",
+                                    "numinlets": 1,
+                                    "numoutlets": 2,
+                                    "outlettype": [
+                                        "",
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        234.0,
+                                        220.0,
+                                        22.0
+                                    ]
                                 }
                             }
                         ],
@@ -1907,6 +2161,30 @@
                                     ],
                                     "destination": [
                                         "node",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "in_size",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "node",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "in_size",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "node_rest",
                                         0
                                     ]
                                 }
@@ -1955,6 +2233,42 @@
                                     ],
                                     "destination": [
                                         "g_z",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "lb",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "m_axes",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "m_axes",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "sketch",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "node_rest",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "sketch",
                                         0
                                     ]
                                 }
@@ -1981,7 +2295,7 @@
                     ],
                     "patching_rect": [
                         880.0,
-                        454.0,
+                        466.0,
                         95.0,
                         22.0
                     ]
@@ -1992,12 +2306,12 @@
                     "id": "mk_half",
                     "maxclass": "newobj",
                     "text": "p marker-half",
-                    "numinlets": 1,
+                    "numinlets": 2,
                     "numoutlets": 0,
                     "outlettype": [],
                     "patching_rect": [
                         990.0,
-                        454.0,
+                        466.0,
                         120.0,
                         22.0
                     ],
@@ -2043,8 +2357,8 @@
                         "rect": [
                             80.0,
                             120.0,
-                            600.0,
-                            330.0
+                            700.0,
+                            450.0
                         ],
                         "description": "orientation marker for channel half",
                         "boxes": [
@@ -2069,17 +2383,53 @@
                             },
                             {
                                 "box": {
+                                    "id": "in_size",
+                                    "comment": "scale s s s (the marker size)",
+                                    "index": 2,
+                                    "maxclass": "inlet",
+                                    "numinlets": 0,
+                                    "numoutlets": 1,
+                                    "outlettype": [
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        20.0,
+                                        30.0,
+                                        30.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
                                     "id": "c",
                                     "maxclass": "comment",
-                                    "text": "half: a flat body and three cones, red +X, green +Y, blue +Z",
+                                    "text": "half: turns with the channel",
                                     "numinlets": 1,
                                     "numoutlets": 0,
                                     "linecount": 1,
                                     "fontsize": 12.0,
                                     "patching_rect": [
-                                        70.0,
+                                        60.0,
                                         24.0,
-                                        380.0,
+                                        280.0,
+                                        21.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "c_size",
+                                    "maxclass": "comment",
+                                    "text": "the size of this marker",
+                                    "numinlets": 1,
+                                    "numoutlets": 0,
+                                    "linecount": 1,
+                                    "fontsize": 12.0,
+                                    "patching_rect": [
+                                        400.0,
+                                        24.0,
+                                        200.0,
                                         21.0
                                     ]
                                 }
@@ -2105,6 +2455,42 @@
                             },
                             {
                                 "box": {
+                                    "id": "node_rest",
+                                    "maxclass": "newobj",
+                                    "text": "jit.anim.node @position 0 0. 0.",
+                                    "numinlets": 1,
+                                    "numoutlets": 2,
+                                    "outlettype": [
+                                        "",
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        70.0,
+                                        220.0,
+                                        22.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "c_parts",
+                                    "maxclass": "comment",
+                                    "text": "a flat body; red +X, green +Y, blue +Z",
+                                    "numinlets": 1,
+                                    "numoutlets": 0,
+                                    "linecount": 1,
+                                    "fontsize": 12.0,
+                                    "patching_rect": [
+                                        20.0,
+                                        102.0,
+                                        320.0,
+                                        21.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
                                     "id": "g_body",
                                     "maxclass": "newobj",
                                     "text": "jit.gl.gridshape mesquite @lighting_enable 1 @smooth_shading 1 @shape cube @scale 0.45 0.07 0.25 @color 1. 0.62 0.25 1.",
@@ -2115,12 +2501,12 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        110.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        126.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
                                 }
                             },
                             {
@@ -2135,12 +2521,12 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        158.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        200.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
                                 }
                             },
                             {
@@ -2155,12 +2541,12 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        206.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        274.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
                                 }
                             },
                             {
@@ -2175,12 +2561,85 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        254.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        348.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "c_rest",
+                                    "maxclass": "comment",
+                                    "text": "faint fixed axes: where the cones point at rest",
+                                    "numinlets": 1,
+                                    "numoutlets": 0,
+                                    "linecount": 1,
+                                    "fontsize": 12.0,
+                                    "patching_rect": [
+                                        360.0,
+                                        102.0,
+                                        300.0,
+                                        21.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "lb",
+                                    "maxclass": "newobj",
+                                    "text": "loadbang",
+                                    "numinlets": 1,
+                                    "numoutlets": 1,
+                                    "outlettype": [
+                                        "bang"
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        126.0,
+                                        70.0,
+                                        22.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "m_axes",
+                                    "maxclass": "message",
+                                    "text": "reset, glcolor 0.55 0.2 0.2 1., linesegment 0 0 0 0.75 0 0, glcolor 0.2 0.55 0.2 1., linesegment 0 0 0 0 0.75 0, glcolor 0.2 0.3 0.6 1., linesegment 0 0 0 0 0 0.75",
+                                    "numinlets": 2,
+                                    "numoutlets": 1,
+                                    "outlettype": [
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        156.0,
+                                        300.0,
+                                        64.0
+                                    ],
+                                    "linecount": 4
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "sketch",
+                                    "maxclass": "newobj",
+                                    "text": "jit.gl.sketch mesquite @lighting_enable 0",
+                                    "numinlets": 1,
+                                    "numoutlets": 2,
+                                    "outlettype": [
+                                        "",
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        234.0,
+                                        220.0,
+                                        22.0
+                                    ]
                                 }
                             }
                         ],
@@ -2193,6 +2652,30 @@
                                     ],
                                     "destination": [
                                         "node",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "in_size",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "node",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "in_size",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "node_rest",
                                         0
                                     ]
                                 }
@@ -2241,6 +2724,42 @@
                                     ],
                                     "destination": [
                                         "g_z",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "lb",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "m_axes",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "m_axes",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "sketch",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "node_rest",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "sketch",
                                         0
                                     ]
                                 }
@@ -2267,7 +2786,7 @@
                     ],
                     "patching_rect": [
                         880.0,
-                        488.0,
+                        500.0,
                         95.0,
                         22.0
                     ]
@@ -2278,12 +2797,12 @@
                     "id": "mk_abs",
                     "maxclass": "newobj",
                     "text": "p marker-abs",
-                    "numinlets": 1,
+                    "numinlets": 2,
                     "numoutlets": 0,
                     "outlettype": [],
                     "patching_rect": [
                         990.0,
-                        488.0,
+                        500.0,
                         120.0,
                         22.0
                     ],
@@ -2329,8 +2848,8 @@
                         "rect": [
                             80.0,
                             120.0,
-                            600.0,
-                            330.0
+                            700.0,
+                            450.0
                         ],
                         "description": "orientation marker for channel abs",
                         "boxes": [
@@ -2355,17 +2874,53 @@
                             },
                             {
                                 "box": {
+                                    "id": "in_size",
+                                    "comment": "scale s s s (the marker size)",
+                                    "index": 2,
+                                    "maxclass": "inlet",
+                                    "numinlets": 0,
+                                    "numoutlets": 1,
+                                    "outlettype": [
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        20.0,
+                                        30.0,
+                                        30.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
                                     "id": "c",
                                     "maxclass": "comment",
-                                    "text": "abs: a flat body and three cones, red +X, green +Y, blue +Z",
+                                    "text": "abs: turns with the channel",
                                     "numinlets": 1,
                                     "numoutlets": 0,
                                     "linecount": 1,
                                     "fontsize": 12.0,
                                     "patching_rect": [
-                                        70.0,
+                                        60.0,
                                         24.0,
-                                        380.0,
+                                        280.0,
+                                        21.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "c_size",
+                                    "maxclass": "comment",
+                                    "text": "the size of this marker",
+                                    "numinlets": 1,
+                                    "numoutlets": 0,
+                                    "linecount": 1,
+                                    "fontsize": 12.0,
+                                    "patching_rect": [
+                                        400.0,
+                                        24.0,
+                                        200.0,
                                         21.0
                                     ]
                                 }
@@ -2374,7 +2929,7 @@
                                 "box": {
                                     "id": "node",
                                     "maxclass": "newobj",
-                                    "text": "jit.anim.node @position 1.8 0. 0.",
+                                    "text": "jit.anim.node @position 2.4 0. 0.",
                                     "numinlets": 1,
                                     "numoutlets": 2,
                                     "outlettype": [
@@ -2391,6 +2946,42 @@
                             },
                             {
                                 "box": {
+                                    "id": "node_rest",
+                                    "maxclass": "newobj",
+                                    "text": "jit.anim.node @position 2.4 0. 0.",
+                                    "numinlets": 1,
+                                    "numoutlets": 2,
+                                    "outlettype": [
+                                        "",
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        70.0,
+                                        220.0,
+                                        22.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "c_parts",
+                                    "maxclass": "comment",
+                                    "text": "a flat body; red +X, green +Y, blue +Z",
+                                    "numinlets": 1,
+                                    "numoutlets": 0,
+                                    "linecount": 1,
+                                    "fontsize": 12.0,
+                                    "patching_rect": [
+                                        20.0,
+                                        102.0,
+                                        320.0,
+                                        21.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
                                     "id": "g_body",
                                     "maxclass": "newobj",
                                     "text": "jit.gl.gridshape mesquite @lighting_enable 1 @smooth_shading 1 @shape cube @scale 0.45 0.07 0.25 @color 0.7 0.7 0.72 1.",
@@ -2401,12 +2992,12 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        110.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        126.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
                                 }
                             },
                             {
@@ -2421,12 +3012,12 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        158.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        200.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
                                 }
                             },
                             {
@@ -2441,12 +3032,12 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        206.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        274.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
                                 }
                             },
                             {
@@ -2461,12 +3052,85 @@
                                         ""
                                     ],
                                     "patching_rect": [
-                                        40.0,
-                                        254.0,
-                                        520.0,
-                                        36.0
+                                        20.0,
+                                        348.0,
+                                        320.0,
+                                        64.0
                                     ],
-                                    "linecount": 2
+                                    "linecount": 4
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "c_rest",
+                                    "maxclass": "comment",
+                                    "text": "faint fixed axes: where the cones point at rest",
+                                    "numinlets": 1,
+                                    "numoutlets": 0,
+                                    "linecount": 1,
+                                    "fontsize": 12.0,
+                                    "patching_rect": [
+                                        360.0,
+                                        102.0,
+                                        300.0,
+                                        21.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "lb",
+                                    "maxclass": "newobj",
+                                    "text": "loadbang",
+                                    "numinlets": 1,
+                                    "numoutlets": 1,
+                                    "outlettype": [
+                                        "bang"
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        126.0,
+                                        70.0,
+                                        22.0
+                                    ]
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "m_axes",
+                                    "maxclass": "message",
+                                    "text": "reset, glcolor 0.55 0.2 0.2 1., linesegment 0 0 0 0.75 0 0, glcolor 0.2 0.55 0.2 1., linesegment 0 0 0 0 0.75 0, glcolor 0.2 0.3 0.6 1., linesegment 0 0 0 0 0 0.75",
+                                    "numinlets": 2,
+                                    "numoutlets": 1,
+                                    "outlettype": [
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        156.0,
+                                        300.0,
+                                        64.0
+                                    ],
+                                    "linecount": 4
+                                }
+                            },
+                            {
+                                "box": {
+                                    "id": "sketch",
+                                    "maxclass": "newobj",
+                                    "text": "jit.gl.sketch mesquite @lighting_enable 0",
+                                    "numinlets": 1,
+                                    "numoutlets": 2,
+                                    "outlettype": [
+                                        "",
+                                        ""
+                                    ],
+                                    "patching_rect": [
+                                        360.0,
+                                        234.0,
+                                        220.0,
+                                        22.0
+                                    ]
                                 }
                             }
                         ],
@@ -2479,6 +3143,30 @@
                                     ],
                                     "destination": [
                                         "node",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "in_size",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "node",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "in_size",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "node_rest",
                                         0
                                     ]
                                 }
@@ -2530,6 +3218,42 @@
                                         0
                                     ]
                                 }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "lb",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "m_axes",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "m_axes",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "sketch",
+                                        0
+                                    ]
+                                }
+                            },
+                            {
+                                "patchline": {
+                                    "source": [
+                                        "node_rest",
+                                        0
+                                    ],
+                                    "destination": [
+                                        "sketch",
+                                        0
+                                    ]
+                                }
                             }
                         ]
                     },
@@ -2552,7 +3276,7 @@
                     "fontsize": 14.0,
                     "patching_rect": [
                         880.0,
-                        538.0,
+                        550.0,
                         400.0,
                         23.5
                     ]
@@ -2562,14 +3286,14 @@
                 "box": {
                     "id": "exp",
                     "maxclass": "comment",
-                    "text": "At rest each marker points red right (+X), green up (+Y), blue toward you (+Z), on its faint axes. The demo pod turns +90 degrees about X, then Y (up), then Z, with rest in between, 3 s each. After ZERO, full turns 90 degrees and half 45. With axis-lock 0 1 0 half only follows the turn about up. Click \"re-zero only full\" while turned: full snaps to rest, half keeps its pose. abs always shows the pod as it is. With \"filter slerp 0.5\" half eases into each turn. The half value slider follows the twist about up.",
+                    "text": "At rest each marker points red right (+X), green up (+Y), blue toward you (+Z), on its faint axes. The demo pod turns +90 degrees about X, then Y (up), then Z, with rest in between, 3 s each. After ZERO, full turns 90 degrees and half 45. With axis-lock 0 1 0 half only follows the turn about up. Click \"re-zero only full\" while turned: full snaps to rest, half keeps its pose. abs always shows the pod as it is. With \"filter slerp 0.5\" half eases into each turn. The half value slider follows the twist about up. The marker size box makes all three markers bigger or smaller.",
                     "numinlets": 1,
                     "numoutlets": 0,
                     "linecount": 12,
                     "fontsize": 12.0,
                     "patching_rect": [
                         880.0,
-                        564.0,
+                        576.0,
                         405.0,
                         186.0
                     ]
@@ -2586,7 +3310,7 @@
                     "fontsize": 12.0,
                     "patching_rect": [
                         880.0,
-                        764.0,
+                        776.0,
                         405.0,
                         66.0
                     ]
@@ -3197,11 +3921,11 @@
             {
                 "patchline": {
                     "source": [
-                        "lb2",
+                        "m_s07",
                         0
                     ],
                     "destination": [
-                        "m_sketch",
+                        "f_size",
                         0
                     ]
                 }
@@ -3209,11 +3933,71 @@
             {
                 "patchline": {
                     "source": [
-                        "m_sketch",
+                        "m_s1",
                         0
                     ],
                     "destination": [
-                        "sketch",
+                        "f_size",
+                        0
+                    ]
+                }
+            },
+            {
+                "patchline": {
+                    "source": [
+                        "m_s13",
+                        0
+                    ],
+                    "destination": [
+                        "f_size",
+                        0
+                    ]
+                }
+            },
+            {
+                "patchline": {
+                    "source": [
+                        "m_s15",
+                        0
+                    ],
+                    "destination": [
+                        "f_size",
+                        0
+                    ]
+                }
+            },
+            {
+                "patchline": {
+                    "source": [
+                        "m_size_init",
+                        0
+                    ],
+                    "destination": [
+                        "f_size",
+                        0
+                    ]
+                }
+            },
+            {
+                "patchline": {
+                    "source": [
+                        "lb2",
+                        0
+                    ],
+                    "destination": [
+                        "m_size_init",
+                        0
+                    ]
+                }
+            },
+            {
+                "patchline": {
+                    "source": [
+                        "f_size",
+                        0
+                    ],
+                    "destination": [
+                        "m_scale",
                         0
                     ]
                 }
@@ -3245,6 +4029,18 @@
             {
                 "patchline": {
                     "source": [
+                        "m_scale",
+                        0
+                    ],
+                    "destination": [
+                        "mk_full",
+                        1
+                    ]
+                }
+            },
+            {
+                "patchline": {
+                    "source": [
                         "route",
                         1
                     ],
@@ -3269,6 +4065,18 @@
             {
                 "patchline": {
                     "source": [
+                        "m_scale",
+                        0
+                    ],
+                    "destination": [
+                        "mk_half",
+                        1
+                    ]
+                }
+            },
+            {
+                "patchline": {
+                    "source": [
                         "route",
                         2
                     ],
@@ -3287,6 +4095,18 @@
                     "destination": [
                         "mk_abs",
                         0
+                    ]
+                }
+            },
+            {
+                "patchline": {
+                    "source": [
+                        "m_scale",
+                        0
+                    ],
+                    "destination": [
+                        "mk_abs",
+                        1
                     ]
                 }
             }

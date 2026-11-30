@@ -76,7 +76,7 @@ class Patcher:
             n = len(words) - 1
             sig = (1, n, [''] * n)
         elif name == 'p':
-            sig = (1, 0, [])
+            sig = (extra.pop('inlets', 1), 0, [])
         else:
             sig = SIG[name]
         w = w or max(60.0, 7.0 * len(text) + 14.0)
@@ -116,26 +116,49 @@ class Patcher:
 
 
 def marker(name, x, body_rgb):
-    """A subpatcher: inlet (quat x y z w) → jit.anim.node at (x, 0, 0) → a flat body and three axis cones."""
+    """A subpatcher with two inlets.
+
+    Left (quat x y z w): a jit.anim.node at (x, 0, 0) that turns, with a flat body and three axis cones attached.
+    Right (scale s s s): the marker's size, sent to that node and to a second, fixed node at the same place that
+    carries the faint rest axes, so both grow and shrink together. A node's children inherit its scale
+    (jit.anim.node inherit_scale, default 1).
+    """
     s = Patcher()
     s.add({'id': 'in', 'comment': 'quat x y z w', 'index': 1, 'maxclass': 'inlet', 'numinlets': 0, 'numoutlets': 1,
            'outlettype': [''], 'patching_rect': [20.0, 20.0, 30.0, 30.0]})
-    s.comment('c', f'{name}: a flat body and three cones, red +X, green +Y, blue +Z', 70.0, 24.0, 380.0)
+    s.add({'id': 'in_size', 'comment': 'scale s s s (the marker size)', 'index': 2, 'maxclass': 'inlet', 'numinlets': 0,
+           'numoutlets': 1, 'outlettype': [''], 'patching_rect': [360.0, 20.0, 30.0, 30.0]})
+    s.comment('c', f'{name}: turns with the channel', 60.0, 24.0, 280.0)
+    s.comment('c_size', 'the size of this marker', 400.0, 24.0, 200.0)
     node = s.obj('node', f'jit.anim.node @position {x:g} 0. 0.', 20.0, 70.0, 220.0)
+    rest = s.obj('node_rest', f'jit.anim.node @position {x:g} 0. 0.', 360.0, 70.0, 220.0)
     s.cord('in', 0, node, 0)
+    s.cord('in_size', 0, node, 0)
+    s.cord('in_size', 0, rest, 0)
+    s.comment('c_parts', 'a flat body; red +X, green +Y, blue +Z', 20.0, 102.0, 320.0)
     parts = [
         ('body', f'@shape cube @scale 0.45 0.07 0.25 @color {body_rgb} 1.'),
         ('x', '@shape cone @scale 0.07 0.07 0.16 @position 0.6 0. 0. @rotatexyz 0. 90. 0. @color 1. 0.25 0.25 1.'),
         ('y', '@shape cone @scale 0.07 0.07 0.16 @position 0. 0.3 0. @rotatexyz -90. 0. 0. @color 0.3 1. 0.35 1.'),
         ('z', '@shape cone @scale 0.07 0.07 0.16 @position 0. 0. 0.42 @color 0.35 0.55 1. 1.'),
     ]
-    y = 110.0
+    y = 126.0
     for pn, attrs in parts:
-        g = s.obj(f'g_{pn}', f'jit.gl.gridshape {CTX} @lighting_enable 1 @smooth_shading 1 {attrs}', 40.0, y, 520.0,
-                  h=36.0, linecount=2)
+        g = s.obj(f'g_{pn}', f'jit.gl.gridshape {CTX} @lighting_enable 1 @smooth_shading 1 {attrs}', 20.0, y, 320.0,
+                  h=64.0, linecount=4)
         s.cord(node, 0, g, 0)
-        y += 48.0
-    return s.patcher([80.0, 120.0, 600.0, 330.0], f'orientation marker for channel {name}')
+        y += 74.0
+    s.comment('c_rest', 'faint fixed axes: where the cones point at rest', 360.0, 102.0, 300.0)
+    s.obj('lb', 'loadbang', 360.0, 126.0)
+    axes = ['reset']
+    for rgb, d in [('0.55 0.2 0.2 1.', '0.75 0 0'), ('0.2 0.55 0.2 1.', '0 0.75 0'), ('0.2 0.3 0.6 1.', '0 0 0.75')]:
+        axes += [f'glcolor {rgb}', f'linesegment 0 0 0 {d}']
+    s.msg('m_axes', ', '.join(axes), 360.0, 156.0, 300.0, h=64.0, linecount=4)
+    sk = s.obj('sketch', f'jit.gl.sketch {CTX} @lighting_enable 0', 360.0, 234.0, 220.0)
+    s.cord('lb', 0, 'm_axes', 0)
+    s.cord('m_axes', 0, sk, 0)
+    s.cord(rest, 0, sk, 0)
+    return s.patcher([80.0, 120.0, 700.0, 450.0], f'orientation marker for channel {name}')
 
 
 p = Patcher()
@@ -282,34 +305,41 @@ p.obj('world', f'jit.world {CTX} @enable 1 @size 960 400 @fsaa 1 @erase_color 0.
 p.obj('cam', f'jit.gl.camera {CTX} @position 0. 1.1 4. @lookat 0. -0.1 0.', C, 134.0, 405.0)
 p.obj('light', f'jit.gl.light {CTX} @position 2. 4. 5. @lookat 0. 0. 0.', C, 164.0, 405.0)
 p.obj('floor', f'jit.gl.gridshape {CTX} @shape plane @dim 31 11 @poly_mode 1 1 @lighting_enable 0 '
-               f'@color 0.32 0.34 0.4 1. @scale 3. 1. 1. @rotatexyz -90. 0. 0. @position 0. -0.7 0.', C, 194.0, 405.0,
+               f'@color 0.32 0.34 0.4 1. @scale 3.6 1. 1. @rotatexyz -90. 0. 0. @position 0. -0.7 0.', C, 194.0, 405.0,
       h=36.0, linecount=2)
 
-XS = {'full': -1.8, 'half': 0.0, 'abs': 1.8}
+# The markers sit 2.4 apart: at size 1 a marker reaches about 0.8 from its centre, so they touch above size 1.5.
+XS = {'full': -2.4, 'half': 0.0, 'abs': 2.4}
 BODY = {'full': '0.45 0.75 1.', 'half': '1. 0.62 0.25', 'abs': '0.7 0.7 0.72'}
 
-sk = ['reset']
-for name, cx in XS.items():
-    for rgb, d in [('0.55 0.2 0.2 1.', (0.75, 0, 0)), ('0.2 0.55 0.2 1.', (0, 0.75, 0)), ('0.2 0.3 0.6 1.', (0, 0, 0.75))]:
-        sk.append(f'glcolor {rgb}')
-        sk.append(f'linesegment {cx:g} 0 0 {cx + d[0]:g} {d[1]:g} {d[2]:g}')
-p.comment('h_axes', 'faint fixed axes at each marker: where its cones point at rest', C, 244.0, 400.0)
-p.obj('lb2', 'loadbang', C, 268.0)
-p.obj('sketch', f'jit.gl.sketch {CTX} @lighting_enable 0', C + 80, 268.0, 220.0)
-p.msg('m_sketch', ', '.join(sk), C, 298.0, 405.0, h=78.0, linecount=5)
-p.cord('lb2', 0, 'm_sketch', 0)
-p.cord('m_sketch', 0, 'sketch', 0)
+# Marker size: one number for all three markers, sent as "scale s s s" to each marker's right inlet.
+p.comment('h_size', 'marker size, all three (0.1 to 3; above 1.5 they touch)', C, 244.0, 405.0)
+p.msg('m_s07', '0.7', C, 270.0, 34.0)
+p.msg('m_s1', '1.', C + 38, 270.0, 30.0)
+p.msg('m_s13', '1.3', C + 72, 270.0, 34.0)
+p.msg('m_s15', '1.5', C + 110, 270.0, 34.0)
+p.ui('f_size', 'flonum', C + 160, 270.0, 60.0, 22.0, 1, 2, ['', 'bang'], format=6, minimum=0.1, maximum=3.0)
+p.msg('m_scale', 'scale $1 $1 $1', C + 160, 300.0, 110.0)
+p.obj('lb2', 'loadbang', C + 290, 270.0)
+p.msg('m_size_init', '1.', C + 360, 270.0, 30.0)
+p.comment('c_size', 'the size at opening', C + 290, 300.0, 115.0)
+for m in ['m_s07', 'm_s1', 'm_s13', 'm_s15', 'm_size_init']:
+    p.cord(m, 0, 'f_size', 0)
+p.cord('lb2', 0, 'm_size_init', 0)
+p.cord('f_size', 0, 'm_scale', 0)
 
 y = 392.0
-p.comment('h_markers', 'left: full   middle: half   right: abs (double-click a marker box to see inside)', C, y, 405.0)
-y += 28.0
+p.comment('h_markers', 'left: full   middle: half   right: abs (lock the patch, then double-click a marker box to see '
+                       'inside)', C, y, 405.0, nlines=2)
+y += 40.0
 for k, name in enumerate(CHANNELS):
     p.obj(f'pq_{name}', 'prepend quat', C, y, 95.0)
-    box_id = p.obj(f'mk_{name}', f'p marker-{name}', C + 110, y, 120.0)
+    box_id = p.obj(f'mk_{name}', f'p marker-{name}', C + 110, y, 120.0, inlets=2)
     p.boxes[-1]['box']['patcher'] = marker(name, XS[name], BODY[name])
     p.boxes[-1]['box']['saved_object_attributes'] = {'description': '', 'digest': '', 'globalpatchername': '', 'tags': ''}
     p.cord('route', k, f'pq_{name}', 0)
     p.cord(f'pq_{name}', 0, box_id, 0)
+    p.cord('m_scale', 0, box_id, 1)
     y += 34.0
 
 y += 16.0
@@ -319,7 +349,8 @@ p.comment('exp',
           'pod turns +90 degrees about X, then Y (up), then Z, with rest in between, 3 s each. After ZERO, full turns '
           '90 degrees and half 45. With axis-lock 0 1 0 half only follows the turn about up. Click "re-zero only full" '
           'while turned: full snaps to rest, half keeps its pose. abs always shows the pod as it is. With "filter slerp '
-          '0.5" half eases into each turn. The half value slider follows the twist about up.',
+          '0.5" half eases into each turn. The half value slider follows the twist about up. The marker size box '
+          'makes all three markers bigger or smaller.',
           C, y + 26, 405.0, nlines=12)
 p.comment('trouble',
           'Nothing moves? Is the bridge running, is UDP 9000 free, and did you click ZERO? Red boxes mean an object is '

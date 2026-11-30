@@ -27,6 +27,10 @@ One pod drives three **channels**. A channel is the bridge's processing chain fo
 Each marker is a flat body with three cones: **red +X (right), green +Y (up), blue +Z (toward you)**. Faint fixed
 lines behind each marker show where its cones point at rest. A turn of the marker is a turn of the pod.
 
+The **marker size** box in panel 4 makes all three markers bigger or smaller, faint lines included (0.1 to 3; presets
+0.7, 1, 1.3 and 1.5). The markers sit 2.4 units apart, so above 1.5 they start to touch. Size changes nothing but the
+picture: the bridge never hears about it.
+
 The bridge does every calculation. Max only receives four numbers per channel (`x y z w`) and hands them to a
 `jit.anim.node`, which turns the marker.
 
@@ -65,6 +69,7 @@ Open the patch. A `jit.world` window opens by itself.
 | 8 | Click `/mesquite/channel/half/value twist 0 1 0 -90 90 127` | The value slider and number follow `half`'s turn about up. At rest it reads 63.5; during the +90° turn about Y it reads about 95 (45° at gain 0.5). | ☐ |
 | 9 | Choose another pod in the `pod` menu, e.g. `Head` | All three markers follow that pod (it swings gently in the demo), and the zero button now reads `/mesquite/pod/Head/zero`. Zero it once. | ☐ |
 | 10 | Click `/mesquite/channel/list` and `/mesquite/channel/half/info` | The reply box lists `full:LeftHand:delta half:LeftHand:delta abs:LeftHand:absolute` (or the pod you chose), then `half`'s settings as JSON. | ☐ |
+| 11 | Click the marker size presets `1.5`, then `0.7`, then `1.` (panel 4) | All three markers and their faint lines grow, shrink and return together. Their turns do not change. This step works even before M3. | ☐ |
 
 ## The messages, exactly
 
@@ -126,6 +131,6 @@ And to create the channel, from Max: `[udpsend 127.0.0.1 9001]` fed by a message
 | Max version (Max → About Max) | |
 | Operating system | |
 | Bridge commit (`git log -1 --oneline`) | |
-| Steps 1–10 | (✓ or what you saw instead) |
+| Steps 1–11 | (✓ or what you saw instead) |
 | Receiver quirks | |
 | Screenshot | |
