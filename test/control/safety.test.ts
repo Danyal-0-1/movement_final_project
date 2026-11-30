@@ -1,11 +1,13 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Control } from '../../src/control/commands.js';
 import { HubCommands } from '../../src/control/hub_commands.js';
+import { loadConfig } from '../../src/core/config.js';
 import type { Chunk, Source } from '../../src/core/types.js';
 import { ROOT } from '../../src/core/version.js';
+import { Pipeline } from '../../src/pipeline.js';
 import { bytesToHex } from '../../src/protocol/encode.js';
+import { ascii, chunk, golden } from '../helpers.js';
 
 class FakeHub implements Source {
   written: Uint8Array[] = [];
@@ -39,47 +41,68 @@ function sourceFiles(dir: string): string[] {
   return out;
 }
 
+const config = loadConfig().config;
+
+/** A pipeline on a fake hub that has just sent one binary pod frame: a hub confirmed to take framed commands. */
+function confirmed(): { hub: FakeHub; pipeline: Pipeline } {
+  const hub = new FakeHub();
+  const pipeline = new Pipeline({ config, source: hub });
+  pipeline.handleChunk(chunk(golden().pod_lefthand, 10));
+  return { hub, pipeline };
+}
+
 describe('hub commands (rule 0.3)', () => {
-  it('ping writes exactly AA 55 FC 02 00 02', async () => {
-    const hub = new FakeHub();
-    const control = new Control(new HubCommands(hub));
-    expect(await control.handle('/mesquite/hub/ping', [])).toEqual({ command: '/mesquite/hub/ping', ok: true, message: 'ping sent' });
+  it('ping writes exactly AA 55 FC 02 00 02 to a hub confirmed to take framed commands', async () => {
+    const { hub, pipeline } = confirmed();
+    expect(pipeline.hubFramed()).toBe(true);
+    expect(await pipeline.submit('/mesquite/hub/ping', [], 'ws')).toEqual({ command: '/mesquite/hub/ping', ok: true, message: 'ping sent' });
     expect(hub.written.map(bytesToHex)).toEqual(['AA 55 FC 02 00 02']);
   });
 
   it('ping on a source without a hub sends nothing and says so', async () => {
-    const r = await new Control(new HubCommands(new NoHub())).handle('/mesquite/hub/ping', []);
+    const r = await new Pipeline({ config, source: new NoHub() }).submit('/mesquite/hub/ping', [], 'osc');
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/nothing was sent/);
   });
 
-  it('reboot is not implemented in session 1: nothing reaches the wire, by any route', async () => {
-    const hub = new FakeHub();
-    const commands = new HubCommands(hub);
-    await expect(commands.rebootAllPods()).rejects.toThrow(/human action only/);
-    const control = new Control(commands);
-    for (const addr of ['/mesquite/hub/reboot', '/mesquite/hub/reboot/confirm', '/mesquite/reboot', '/mesquite/hub/cmd']) {
-      const r = await control.handle(addr, [1, 'yes']);
-      expect(r.ok).toBe(false);
-    }
-    expect(hub.written).toEqual([]);
+  it('a hub that has sent nothing yet, or legacy JSON pod lines, is read-only', async () => {
+    const silent = new FakeHub();
+    const p1 = new Pipeline({ config, source: silent });
+    expect(p1.hubFramed()).toBe(false);
+    expect((await p1.submit('/mesquite/hub/ping', [], 'ws')).message).toMatch(/not confirmed/);
+    expect(silent.written).toEqual([]);
+
+    const legacy = new FakeHub();
+    const p2 = new Pipeline({ config, source: legacy });
+    p2.handleChunk(chunk(ascii('{"bone":"LeftHand","x":0,"y":0,"z":0,"w":1}\n'), 10));
+    expect(p2.hubFramed()).toBe(false);
+    expect((await p2.submit('/mesquite/hub/ping', [], 'ws')).ok).toBe(false);
+    expect(legacy.written).toEqual([]);
+
+    const direct = new FakeHub();
+    expect((await new HubCommands(direct, () => false).ping()).sent).toBe(false);
+    expect(direct.written).toEqual([]);
   });
 
-  it('commands of later milestones are recognised and refused clearly; unknown ones are unknown', async () => {
-    const hub = new FakeHub();
-    const control = new Control(new HubCommands(hub));
-    for (const addr of [
-      '/mesquite/channel/create',
-      '/mesquite/channel/cube/filter',
-      '/mesquite/channel/cube/gain',
-      '/mesquite/pod/LeftHand/zero',
-      '/mesquite/register',
-    ]) {
-      const r = await control.handle(addr, []);
-      expect(r).toMatchObject({ ok: false });
-      expect(r.message).toMatch(/not implemented yet: M3/);
+  it('a script or a replay can never ping', async () => {
+    const { hub, pipeline } = confirmed();
+    for (const origin of ['script', 'replay'] as const) {
+      const r = await pipeline.control.ping(origin);
+      expect(r.ok).toBe(false);
+      expect(r.message).toMatch(/human actions/);
     }
-    expect((await control.handle('/something/else', [])).message).toBe('unknown command');
+    expect(hub.written).toEqual([]);
+    expect(() => loadConfig({ overrides: { control: { script: [{ atS: 0, msg: ['/mesquite/hub/ping'] }] } } })).toThrow(/human actions/);
+  });
+
+  it('reboot is not implemented: nothing reaches the wire, by any route', async () => {
+    const { hub, pipeline } = confirmed();
+    await expect(pipeline.hub.rebootAllPods()).rejects.toThrow(/human action only/);
+    for (const addr of ['/mesquite/hub/reboot', '/mesquite/hub/reboot/confirm', '/mesquite/reboot', '/mesquite/hub/cmd']) {
+      const r = await pipeline.submit(addr, [1, 'yes'], 'ws');
+      expect(r.ok).toBe(false);
+    }
+    expect((await pipeline.submit('/mesquite/hub/reboot', [], 'osc')).message).toBe('not implemented yet: M5 (human action only, with a confirmation)');
     expect(hub.written).toEqual([]);
   });
 

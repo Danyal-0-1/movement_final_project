@@ -1,5 +1,5 @@
 /**
- * S6: the `slerp` filter. Interface only in session 1.
+ * S6: the `slerp` filter. Signature fixed by docs/STEP2_INTERFACES.md §4; the body arrives in M4.
  *
  * TODO(M4, brief §3.5): exponential smoothing on rotations, q̂ ← slerp(q̂, q, α) with α = 1 − exp(−Δt/τ).
  * Default τ = 0.05 s (config filters.slerp.tauS). Take the shortest arc (`slerp` in src/core/quat.ts does).
@@ -8,6 +8,12 @@
  */
 import { type Filter, NotImplementedError } from '../../core/types.js';
 
-export function createSlerpFilter(_params: { tauS: number }): Filter {
+export interface SlerpParams {
+  /** The time constant τ, seconds. */
+  tauS: number;
+}
+
+/** `dt`: the allowed range of Δt (config filters.dt). Below minS the input is held; above maxS the filter starts again. */
+export function createSlerpFilter(_params: SlerpParams, _dt: { minS: number; maxS: number }): Filter {
   throw new NotImplementedError('the slerp filter', 'M4, brief §3.5');
 }

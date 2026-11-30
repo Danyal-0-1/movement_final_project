@@ -32,6 +32,7 @@ state:
     countTolPackets: 8       # assumption: plus this many packets
     msTolMs: 250             # assumption: `ms` may disagree with the arrival clock by this much
     msTolFraction: 0.002     # assumption: plus this fraction of the elapsed time (pod clock error)
+    maxDelayMs: 2000         # assumption (D-25): a packet may arrive this much later than its ms implies (a host or USB stall); = lostMs
     identityDeg: 30          # assumption: "near identity" for the orientation snap (§3.1)
 
 orient:
@@ -41,15 +42,39 @@ orient:
   phone:
     halfTurnY: false    # §2.7: the page's extra half turn about +Y, offered as an option (decision D-12)
 
-channels:
-  defaultFilter: none   # session 1: every pod has one pass-through channel
+# The still window that a zero and a box registration are taken from (step 2 brief §2, decision D-26).
+calibration:
+  windowS: 0.5            # assumption: how far back the still window reaches
+  minSamples: 8           # assumption: the fewest fresh samples in it (0.5 s at about 30 samples/s gives about 15)
+  maxAgeS: 0.25           # the newest fresh sample may be this old; equals state.staleMs (§3.1)
+  stillDeg: 1.0           # assumption: every sample within this angle of the window's representative
+  zeroRequireStill: false # decision D-26: a zero taken while moving uses the newest sample and says so
+  maxTiltDeg: 30          # assumption (D-26): registration refuses pods whose up directions differ by more than this (not in a common orientation)
+  minConcentration: 0.99  # assumption: the smallest eigenvalue gap of the quaternion average (0..1); about 5.7 deg rms, so the still test binds first
 
-# Filter defaults of §3.5. The filters themselves arrive in M4.
+channels:
+  defaultFilter: none   # the filter of each pod's own channel, /mesquite/pod/<name>/quat (pass-through: session 1's bytes)
+  maxChannels: 128      # assumption: the most named channels at once (the comparison load uses 68)
+  value:                # the ranges of the scalar values (decision D-29)
+    speedMaxRadS: 6.283185307179586      # assumption: one turn per second maps to the top of the range
+    energyTauS: 0.5                      # assumption: the smoothing time of the energy
+    energyMaxRad2S2: 39.47841760435743   # assumption: (one turn per second) squared
+
+# Filter defaults of §3.5 and of the step 2 brief §3.
 filters:
-  slerp: { tauS: 0.05 }
-  oneeuro: { fMinHz: 1.0, beta: 0.02, dCutoffHz: 1.0 }
-  deadband: { angleDeg: 0.5 }
-  holdGuard: true
+  slerp: { tauS: 0.05 }   # §3.5
+  # §3.5 values. beta is given there without a unit; with speed in rad/s (step 2 brief §3) it is Hz per rad/s: assumption, re-tune (D-33)
+  oneeuro: { minCutoffHz: 1.0, beta: 0.02, dCutoffHz: 1.0 }
+  kalman:               # decision D-34. Untuned placeholders (assumption) until docs/FILTERS.md tunes them on the simulator
+    measNoiseRad: 0.003            # sigma of the attitude measurement, rad per axis
+    accelNoiseRadS2RtHz: 30        # sqrt of the angular-acceleration noise density, (rad/s^2)/sqrt(Hz)
+    initAngleSigmaRad: 0.05        # sigma of the attitude error at initialisation, rad
+    initRateSigmaRadS: 3           # sigma of the angular velocity at initialisation, rad/s
+    maxPredictS: 0.1               # the longest propagation without a measurement, s; a longer gap is a reinit
+    innovationGateRad: 1.0         # an attitude residual above this, rad, is a reinit (an undetected restart or a glitch)
+  deadband: { angleDeg: 0.5 }      # §3.5: the angle `filter deadband` uses when sent without one; channels start with it off
+  holdGuard: true                  # §3.5: on for every new channel
+  dt: { minS: 0.0005, maxS: 0.5 }  # assumption (D-32): below minS a sample is held; above maxS the filter starts again
 
 osc:
   targets: [{ host: 127.0.0.1, port: 9000 }]   # §3.3
@@ -61,7 +86,30 @@ ws:
   port: 8765            # §3.3
 
 output:
-  timing: on-arrival    # §3.3; `fixed N Hz` arrives in M4
+  timing: on-arrival    # §3.3: one message per received frame. A channel is switched to fixed-rate by a control message
+  fixed:                # the defaults of a channel switched to fixed-rate output (decision D-37); assumptions
+    rateHz: 60
+    method: interpolate # interpolate: the pose at (tick - delayS). predict: the Kalman prediction at the tick
+    delayS: 0.05
+    maxPredictS: 0.05   # the channel's horizon: a prediction further ahead is not valid
+    bufferS: 1.0        # how much history a fixed-rate channel keeps
+    maxGapS: 0.25       # ticks more than this after the previous chunk are skipped and counted, not published
+
+control:
+  script: []            # control messages applied at a time, e.g. [{ atS: 0, msg: ["/mesquite/channel/create", cube, LeftHand] }]
+  maxQueue: 256         # assumption: commands waiting for the next chunk; more are refused
+  limits:               # assumptions: the ranges a control command's numbers must lie in (decision D-30)
+    nameMaxLength: 32
+    gainMax: 16
+    rateHzMin: 1
+    rateHzMax: 240
+    delaySMax: 1
+    maxPredictSMax: 0.25
+    tauSMin: 0.001
+    tauSMax: 10
+    cutoffHzMin: 0.001
+    cutoffHzMax: 1000
+    betaMax: 100
 
 simulator:
   seed: 1
@@ -85,3 +133,4 @@ simulator:
   phone: { enabled: true, hz: 60, position: true }          # §3.9
   pods: null            # null: ids 0–14, each swinging gently. Else a list, see docs/PIPELINE.md (S1)
   restarts: []          # e.g. [{ id: 5, atS: 10 }]
+  stalls: []            # e.g. [{ id: 5, atS: 4, durationS: 0.5 }]: the sensor decodes nothing; a run of held frames (D-38)

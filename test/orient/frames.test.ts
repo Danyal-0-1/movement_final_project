@@ -4,8 +4,6 @@ import { AXIS_X, AXIS_Y, AXIS_Z, DEG, angleBetween, conj, fromAxisAngle, mul, no
 import { makeRng } from '../../src/core/rng.js';
 import type { PodRec, PodSample, Quat, Vec3 } from '../../src/core/types.js';
 import { FrameMapper, POD_TO_APP, applyMap, checkMap, det3 } from '../../src/orient/frames.js';
-import { createRegistration } from '../../src/orient/register.js';
-import { createZero } from '../../src/orient/zero.js';
 
 const base = loadConfig().config.orient;
 
@@ -125,10 +123,5 @@ describe('FrameMapper', () => {
     // the half turn is the conjugation by a rotation of π about +Y
     const half = fromAxisAngle(AXIS_Y, Math.PI);
     expect(angleBetween(turned.q, mul(mul(half, plain.q), conj(half)))).toBeLessThan(1e-12);
-  });
-
-  it('zero and registration are interfaces only, until M3', () => {
-    expect(() => createZero()).toThrow(/M3/);
-    expect(() => createRegistration()).toThrow(/M3/);
   });
 });

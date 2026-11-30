@@ -27,7 +27,7 @@ describe('configuration', () => {
     expect(config.simulator.txHz).toBe(32);
     expect(config.simulator.restartTauS).toBe(4.7);
     expect(config.filters.slerp.tauS).toBe(0.05);
-    expect(config.filters.oneeuro).toEqual({ fMinHz: 1.0, beta: 0.02, dCutoffHz: 1.0 });
+    expect(config.filters.oneeuro).toEqual({ minCutoffHz: 1.0, beta: 0.02, dCutoffHz: 1.0 });
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
   });
 
@@ -51,7 +51,11 @@ describe('configuration', () => {
     expect(() => loadConfig({ sets: ['nope.x=1'] })).toThrow(/unknown/);
     expect(() => loadConfig({ sets: ['ws.port=70000'] })).toThrow(/port/);
     expect(() => loadConfig({ sets: ['state.staleMs=5000'] })).toThrow(/freshMs/);
-    expect(() => loadConfig({ sets: ['channels.defaultFilter=kalman'] })).toThrow(/M4/);
+    expect(() => loadConfig({ sets: ['channels.defaultFilter=wobble'] })).toThrow(/unknown filter "wobble"/);
+    expect(() => loadConfig({ sets: ['output.timing=fixed'] })).toThrow(/set per channel/);
+    expect(() => loadConfig({ sets: ['filters.dt.minS=1'] })).toThrow(/dt.minS < dt.maxS/);
+    expect(() => loadConfig({ sets: ['output.fixed.method=guess'] })).toThrow(/interpolate or predict/);
+    expect(() => loadConfig({ overrides: { control: { script: [{ atS: -1, msg: ['/mesquite/zero'] }] } } })).toThrow(/control.script/);
     expect(() => loadConfig({ sets: ['serial.maxChunkBytes=4096'] })).toThrow(/maxBufferBytes/);
   });
 

@@ -13,10 +13,10 @@
  */
 import type { Config, PodOrientConfig } from '../core/config.js';
 import { conj, tryNormalize } from '../core/quat.js';
-import type { Oriented, PhoneRec, PodSample, Quat, Vec3 } from '../core/types.js';
+import type { Mapped, Mat3, PhoneRec, PodSample, Quat, Vec3 } from '../core/types.js';
 import { podIdByName } from '../protocol/constants.js';
 
-export type Mat3 = [Vec3, Vec3, Vec3];
+export type { Mat3 };
 
 /** (x, y, z)_pod → (y, z, x)_app. */
 export const POD_TO_APP: Mat3 = [
@@ -84,7 +84,7 @@ export class FrameMapper {
   }
 
   /** A pod sample in the app frame, as a unit quaternion. Null when the quaternion cannot be normalised. */
-  toApp(sample: PodSample): Oriented | null {
+  toApp(sample: PodSample): Mapped | null {
     const rec = sample.rec;
     const unit = tryNormalize(rec.q);
     if (!unit) {

@@ -1,55 +1,102 @@
 /**
- * S6: channels (brief §3.6). A channel is the processing chain for one object:
+ * S6: channels (brief §3.6; step 2 brief §2 "S6 channels and mapping"). A channel is the processing chain for one
+ * object:
  *
- *     pod → (map → zero / registration) → filter → mapping
+ *     Oriented (registered; delta when zeroed) → mode / zero → filter → mapping → ChannelOut
  *
- * Many channels may read the same pod with different settings. The bridge computes every channel, so the
- * mathematics lives in one tested place.
- *
- * Session 1: every pod has exactly one channel, named after the pod, with the `none` filter and no mapping. It is
- * what `/mesquite/pod/<name>/quat` publishes.
- * TODO(M3, brief §3.6): named channels created by control messages, and the mappings of mapping.ts.
- * TODO(M4, brief §3.5): the other filters, switched and tuned live per channel.
+ * CONTRACT (docs/STEP2_INTERFACES.md §5). The constructor and the signatures of `process`, `tick`, `states`, `list`
+ * and `info` are fixed. The bodies below are the transitional ones of the contract commit: every pod has its own
+ * pass-through channel (what /mesquite/pod/<name>/quat publishes, exactly as session 1), and there are no named
+ * channels yet.
+ * TODO(M3): named channels, created and changed by Control.apply, each with its own mode, zero, filter and mapping.
+ * TODO(M4): the other filters, switched and tuned live per channel; fixed-rate output (`tick`).
  */
 import type { Config } from '../core/config.js';
-import type { ChannelOut, Filter, Oriented, PodSample } from '../core/types.js';
+import type {
+  ChannelInfo,
+  ChannelOut,
+  ChannelState,
+  ChannelSummary,
+  Filter,
+  FilterSpec,
+  Health,
+  Oriented,
+  PodSample,
+  SampleTiming,
+} from '../core/types.js';
+import type { Calibration } from '../orient/calibration.js';
 import { createFilter } from './filters/index.js';
 
-export class Channel {
-  private lastNs: bigint | null = null;
-
+/** Each pod's own channel: absolute, channels.defaultFilter (none), no mapping. Not a named channel; no control reaches it. */
+class PodChannel {
   constructor(
-    readonly name: string,
     readonly pod: string,
     private readonly filter: Filter,
   ) {}
 
-  step(o: Oriented, _sample: PodSample): ChannelOut {
-    const dtS = this.lastNs === null ? 0 : Number(o.tArrivalNs - this.lastNs) / 1e9;
-    this.lastNs = o.tArrivalNs;
-    return { channel: this.name, q: this.filter.step(o.qApp, dtS), tArrivalNs: o.tArrivalNs };
+  step(o: Oriented, sample: PodSample): ChannelOut {
+    // Session 1's input: the registered orientation (= qApp while unregistered), fresh unless S4 said held.
+    const r = this.filter.step({ q: o.qReg, dtS: null, fresh: !sample.held });
+    return { kind: 'pod', channel: this.pod, q: r.q, tArrivalNs: o.tArrivalNs, action: r.action };
   }
 
   reset(): void {
-    this.lastNs = null;
     this.filter.reset();
   }
 }
 
 export class ChannelBank {
-  /** The default channel of each pod, keyed by pod name. */
-  private readonly podChannels = new Map<string, Channel>();
+  private readonly podChannels = new Map<string, PodChannel>();
 
-  constructor(private readonly cfg: Config['channels']) {}
+  constructor(
+    protected readonly cfg: Config,
+    protected readonly calibration: Calibration,
+  ) {}
 
-  /** Everything that reads this pod. Session 1: its default channel only. */
-  process(o: Oriented, sample: PodSample): ChannelOut[] {
+  private podFilterSpec(): FilterSpec {
+    return { kind: this.cfg.channels.defaultFilter as FilterSpec['kind'], params: {}, deadbandRad: 0, holdGuard: this.cfg.filters.holdGuard };
+  }
+
+  /**
+   * Every output for one pod packet, in this order: the pod's own channel (kind 'pod'), then the pod's named
+   * on-arrival channels in creation order (kind 'channel'). A fixed-rate channel buffers its pose and returns nothing here.
+   */
+  process(o: Oriented, _timing: SampleTiming, sample: PodSample): ChannelOut[] {
     let ch = this.podChannels.get(o.name);
     if (!ch) {
-      ch = new Channel(o.name, o.name, createFilter(this.cfg.defaultFilter));
+      ch = new PodChannel(o.name, createFilter(this.podFilterSpec(), this.cfg.filters));
       this.podChannels.set(o.name, ch);
     }
     if (sample.restart) ch.reset();
     return [ch.step(o, sample)];
+  }
+
+  /**
+   * Fixed-rate ticks due before the chunk that arrives at `nowNs` (§8), for every fixed-rate channel, merged:
+   * ascending tArrivalNs, ties in channel creation order. `prevChunkNs` is the previous chunk's arrival time (null
+   * before the first chunk).
+   */
+  tick(_nowNs: bigint, _prevChunkNs: bigint | null): ChannelOut[] {
+    return [];
+  }
+
+  /** The /state of every named channel, in creation order. `health` is the pipeline's health at `nowNs`. */
+  states(_nowNs: bigint, _health: Health): ChannelState[] {
+    return [];
+  }
+
+  /** The named channels, in creation order. */
+  list(): ChannelSummary[] {
+    return [];
+  }
+
+  /** One named channel; null when there is none of that name. */
+  info(_name: string, _nowNs: bigint, _health: Health): ChannelInfo | null {
+    return null;
+  }
+
+  /** How many named channels exist. */
+  get size(): number {
+    return 0;
   }
 }

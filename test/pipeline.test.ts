@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { Control } from '../src/control/commands.js';
-import { HubCommands } from '../src/control/hub_commands.js';
 import { type Config, hashConfig } from '../src/core/config.js';
 import { normalize } from '../src/core/quat.js';
 import type { OutMsg, PodRec, Sink } from '../src/core/types.js';
@@ -234,11 +232,13 @@ describe('the walking skeleton: simulator → pipeline → OSC and WebSocket →
   it('the /raw path carries the byte stream unmodified, and /control answers ping', async () => {
     const config = full();
     const source = simSource(config, 2, 1);
-    const control = new Control(new HubCommands(source));
+    const holder: { pipeline?: Pipeline } = {};
     const ws = new WsServer({ host: '127.0.0.1', port: 0 }, async (req) => {
-      const r = await control.handle(req.addr, req.args);
+      const r = await holder.pipeline!.submit(req.addr, req.args, 'ws');
       return { reply: r.command, ok: r.ok, message: r.message };
     });
+    const pipeline = new Pipeline({ config, source, sinks: [ws] });
+    holder.pipeline = pipeline;
     const port = await ws.start();
 
     const rawBytes: Buffer[] = [];
@@ -257,7 +257,6 @@ describe('the walking skeleton: simulator → pipeline → OSC and WebSocket →
     ctl.send(JSON.stringify({ addr: '/mesquite/pod/Head/zero' }));
     ctl.send('not json');
 
-    const pipeline = new Pipeline({ config, source, sinks: [ws] });
     await pipeline.start();
     await source.done;
     const want = Buffer.concat(simulate(config, 2).chunks.map((c) => c.bytes));

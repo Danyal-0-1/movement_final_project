@@ -7,8 +7,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { Control } from './control/commands.js';
-import { HubCommands } from './control/hub_commands.js';
+
+
 import { type Config, loadConfig } from './core/config.js';
 import type { Sink, Source } from './core/types.js';
 import { BRIDGE_VERSION } from './core/version.js';
@@ -200,22 +200,23 @@ async function serve(withOutputs: boolean): Promise<number> {
   const sinks: Sink[] = [];
   let ws: WsServer | undefined;
   let control: OscControlListener | undefined;
-  const hub = new HubCommands(source);
-  const commands = new Control(hub);
-  // The pipeline is created after the sinks; control replies go through it.
+  // The pipeline is created after the sinks; control messages and their replies go through it.
   const holder: { pipeline?: Pipeline } = {};
+  const notReady = { command: '', ok: false, message: 'the bridge is starting' };
   if (withOutputs) {
     sinks.push(new OscSender(config.osc.targets));
     ws = new WsServer(config.ws, async (req) => {
-      const r = await commands.handle(req.addr, req.args);
+      const r = holder.pipeline ? await holder.pipeline.submit(req.addr, req.args, 'ws') : { ...notReady, command: req.addr };
       return { reply: r.command, ok: r.ok, message: r.message };
     });
     const wsPort = await ws.start();
     sinks.push(ws);
     control = new OscControlListener((m) => {
-      void commands.handle(m.addr, m.args).then((r) => {
+      const p = holder.pipeline;
+      if (!p) return;
+      void p.submit(m.addr, m.args, 'osc').then((r) => {
         log(`control: ${r.command} → ${r.ok ? 'ok' : 'error'}: ${r.message}`);
-        holder.pipeline?.reply(r.command, r.ok, r.message);
+        p.reply(r.command, r.ok, r.message);
       });
     });
     const controlPort = await control.listen(config.osc.controlPort, config.osc.controlHost);
