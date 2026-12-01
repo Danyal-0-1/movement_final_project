@@ -3,20 +3,23 @@
 This page is the conductor's logbook. The conductor is the session that runs the project's step prompts in order, as
 phases. A new session reads this page first and carries on from **Next action**.
 
-Last updated: 2026-12-01, phase 1 started.
+Last updated: 2026-12-01 15:00, phase 1 in progress; the teaching runs moved to the end.
 
 ## The phases
 
 | # | Phase | Its law | Branch | Pull request | State |
 |---|---|---|---|---|---|
 | 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `step-2`, made from `m3` | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), a draft | **in progress** |
-| 2 | Teaching run 1: topics 00–15 and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `learn-1` | | not started |
-| 3 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `step-3` | | not started |
-| 4 | Teaching run 2: topics 16–18 | the teacher prompt | `learn-2` | | not started |
-| 5 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `step-4` | | not started |
-| 6 | Teaching run 3: topics 19–20 and a final pass | the teacher prompt | `learn-3` | | not started |
+| 2 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `step-3` | | not started |
+| 3 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `step-4` | | not started |
+| 4 | Teaching: the course, topics 00–20, and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `learn` | | waits until phase 3 is done |
 
 The map of all steps is `prompt_md/last_prompt/BRIDGE_ROADMAP.md`.
+
+**The order changed on 2026-12-01.** Kev asked for every build step first and the teacher prompt only after the whole
+project is done ("teacher prompt is only a secondary thing"). The roadmap runs a teaching run after each step; here all
+three come at the end, as one phase. That phase may still be split into the three runs the teacher prompt describes
+(topics 00–15, 16–18, 19–20 with a final pass), one after the other.
 
 ## The conductor's rules
 
@@ -56,8 +59,20 @@ closed. Its partial files were still in the working tree: 18 files, about 2,400 
 
 | Stage | Work | State |
 |---|---|---|
-| 1a | M3 leaf modules: L1 calibration, L2 mapping, L3 control parsing, L4 sample clock and simulator. Each: finish, two reviews, one fix pass | in progress |
-| 1b | M4 leaf modules: L5 filters, L6 Kalman, L7 rotation tools, L8 scheduler. Same chain, at the same time as 1a | in progress |
+| 1a | M3 leaf modules: L1 calibration, L2 mapping, L3 control parsing, L4 sample clock and simulator. Each: finish, two reviews, one fix pass | in progress: partly built, then stopped by the usage limit (below) |
+| 1b | M4 leaf modules: L5 filters, L6 Kalman, L7 rotation tools, L8 scheduler. Same chain, at the same time as 1a | in progress: partly built, then stopped by the usage limit (below) |
+
+**The usage limit, 2026-12-01 about 14:30.** All eight leaf builders were stopped by the plan's 5-hour usage limit
+(reset at 18:20 Phoenix time) before any of them reported. Their files stayed in the working tree: about 5,300 new lines,
+including the six scenario files, `src/core/eigen.ts`, most of `mapping.ts`, and tests for parsing, calibration,
+zero and registration, linalg and the scheduler. At 14:58: 571 of 572 tests pass (one linalg tolerance test fails), the
+type-check has two errors in `eigen.ts`, lint is clean. A copy is kept in the local ref
+`refs/backup/step2-leaves-limit-2026-12-01`. Still missing: the tests of mapping, the sample clock, the S4 changes and
+the simulator; the slerp, One-Euro, deadband and factory tests; `kalman.test.ts` and `scripts/kalman_example.ts`;
+all of `svd_tools.ts` and its tests. Nothing of this is verified by a reviewer yet.
+
+**What changes after it.** Smaller units of work, a few at a time, each committed as soon as its checks pass, so a
+limit costs at most the units in flight.
 | 2 | M3 integration: C1 channels and control handler, C2 pipeline, records, replay and transports; then C3 the M3 gate as tests; a three-lens review; one fix pass | waits for 1a |
 | 3 | M4 integration: fixed-rate output and filter switching in the channels, the filter comparison, the Kalman worked example, performance, the Max smoke recipe | waits for 1b and 2 |
 | 4 | Documents: `README.md`, `PIPELINE.md`, `PROTOCOL.md`, `FILTERS.md`, `MATH.md`, `DECISIONS.md` (D-23 to D-40), `WORKLOG.md`, `NEXT_SESSION.md` | waits for 3 |
@@ -105,12 +120,11 @@ The conductor asked these once and did not wait. A default holds until a person 
 
 ## Next action
 
-Stages 1a and 1b are running as two background workflows (`step2-leaves`, one per milestone). When 1a reports:
-1. run the full type-check, lint and test suite;
-2. decide the engineers' requests about the shared files (`src/core/types.ts`, `src/core/config.ts`,
+Relaunch stages 1a and 1b from the work in the tree, in small units: finish each module, review it, fix it, and commit
+it to `step-2` as soon as its checks pass. Then:
+1. decide the engineers' requests about the shared files (`src/core/types.ts`, `src/core/config.ts`,
    `config/default.yaml`, `src/channels/filters/common.ts`);
-3. commit the M3 leaf modules on `step-2`;
-4. start stage 2.
+2. start stage 2 (M3 integration) once the four M3 modules are committed.
 
 ## How to resume in a new session
 
