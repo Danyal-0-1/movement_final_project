@@ -9,7 +9,7 @@ Last updated: 2026-12-01 15:00, phase 1 in progress; the teaching runs moved to 
 
 | # | Phase | Its law | Branch | Pull request | State |
 |---|---|---|---|---|---|
-| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `step-2`, made from `m3` | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), a draft | **in progress** |
+| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `step-2`, made from `m3` | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), merged into `main` (see "Branches") | **in progress** |
 | 2 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `step-3` | | not started |
 | 3 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `step-4` | | not started |
 | 4 | Teaching: the course, topics 00–20, and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `learn` | | waits until phase 3 is done |
@@ -25,8 +25,9 @@ three come at the end, as one phase. That phase may still be split into the thre
 
 1. Each step prompt is the law for its phase. A phase ends only when that prompt's gate passes. A test is never
    weakened to pass a gate.
-2. One branch and one pull request per phase. Fetch first and build on teammates' work. Never force-push, and never
-   overwrite anyone's branch.
+2. One working branch per phase. Fetch first and build on teammates' work. Every finished, verified piece goes to
+   `main` at once, by fast-forward (Kev asked for all the code in `main`, 2026-12-01; see "Branches"). Work in progress
+   stays off `main` until its checks pass. Never force-push, and never overwrite anyone's branch.
 3. Never flash firmware. Never send the reboot command. Send nothing to a hub that has not been identified.
 4. Never copy private notes or `mesquite-mocap` code into this public repository.
 5. Every result is labelled **simulated** or **hardware**. A check no person has done is **pending**, never passed.
@@ -78,6 +79,16 @@ limit costs at most the units in flight.
 | 4 | Documents: `README.md`, `PIPELINE.md`, `PROTOCOL.md`, `FILTERS.md`, `MATH.md`, `DECISIONS.md` (D-23 to D-40), `WORKLOG.md`, `NEXT_SESSION.md` | waits for 3 |
 | 5 | The gates of M3 and M4 run from a clean clone; push; the pull request | waits for 4 |
 
+## Branches
+
+On 2026-12-01 Kev asked to merge every branch into `main`. `step-2` already held `m3` and `main`, so `main` was
+fast-forwarded to `step-2` (`7d5450c`): nothing was overwritten, and GitHub marked pull request #1 as merged. Since
+then:
+- the build carries on in the working branch of the phase (`step-2` for phase 1);
+- each time a verified module or stage is committed there, it is pushed and `main` is fast-forwarded to it, so `main`
+  always holds every finished piece;
+- `m3` and `step-2` stay on GitHub until someone asks for them to be deleted; both are wholly inside `main`.
+
 ## Findings carried from the audit of 2026-11-28
 
 An audit of session 1's code, run before it was pushed, found no blocker: no secret, no personal data, safe to run,
@@ -107,8 +118,8 @@ The conductor asked these once and did not wait. A default holds until a person 
 
 | # | Question | Default in force |
 |---|---|---|
-| 1 | Which branch for Step 2? | `step-2`, made from `m3`; one pull request into `main` |
-| 2 | Who merges? | The conductor never merges. Each next phase starts from the previous phase's branch |
+| 1 | Which branch for Step 2? | `step-2`, made from `m3` |
+| 2 | Who merges? | **Answered by Kev, 2026-12-01:** all the code goes into `main`. Verified work is fast-forwarded into `main` as it lands |
 | 3 | How are pull requests opened, with no GitHub CLI here? | Through GitHub's API with the Git sign-in saved on this computer; if that fails, a one-click link for a person |
 | 4 | Is a teammate writing Step 2 code now? | No. The conductor builds every work package and names its owner as reviewer |
 | 5 | Is hardware at hand? | No. Every hardware result stays pending; exact procedures are written for Danyal |
