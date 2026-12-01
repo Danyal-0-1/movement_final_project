@@ -10,16 +10,23 @@ Last updated: 2026-12-01 15:00, phase 1 in progress; the teaching runs moved to 
 | # | Phase | Its law | Branch | Pull request | State |
 |---|---|---|---|---|---|
 | 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `main` (was `step-2`) | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), merged | **in progress** |
-| 2 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `main` | | not started |
-| 3 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `main` | | not started |
-| 4 | Teaching: the course, topics 00–20, and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `main` | | waits until phase 3 is done |
+| 2 | Teaching, run 1: topics 00–15 and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `main` | | starts when phase 1 is done |
+| 3 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `main` | | not started |
+| 4 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `main` | | not started |
+| 5 | Teaching, runs 2 and 3: topics 16–20 and a final pass over the course | the teacher prompt | `main` | | after phase 4 |
 
 The map of all steps is `prompt_md/last_prompt/BRIDGE_ROADMAP.md`.
 
-**The order changed on 2026-12-01.** Kev asked for every build step first and the teacher prompt only after the whole
-project is done ("teacher prompt is only a secondary thing"). The roadmap runs a teaching run after each step; here all
-three come at the end, as one phase. That phase may still be split into the three runs the teacher prompt describes
-(topics 00–15, 16–18, 19–20 with a final pass), one after the other.
+**How the order was settled, 2026-12-01.**
+- 14:40. Kev: "do not run the teacher prompt, after the whole thing is done, you can run it ... teacher prompt is only
+  a secondary thing." Teaching moved behind every build step.
+- 15:50. Kev, while the Step 2 build was running: "After this is done tell it go ahead and give it the teacher
+  prompt." Read as: run the teacher prompt as soon as Step 2 is done (topics 00–15, whose code Step 2 finishes), then
+  Steps 3 and 4. That is the roadmap's own order. The lessons on code that Steps 3 and 4 build (topics 16–20) come
+  after Step 4. **The conductor confirms this with Kev in the Step 2 report before teaching starts.** If he meant after
+  Step 4, phase 2 moves to the end.
+- The teacher prompt asks for a `learn-<step>` branch and a pull request. Kev's one-branch rule (see "Branches") is
+  newer, so teaching works on `main` too.
 
 ## The conductor's rules
 
