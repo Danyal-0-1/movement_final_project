@@ -9,10 +9,10 @@ Last updated: 2026-12-01 15:00, phase 1 in progress; the teaching runs moved to 
 
 | # | Phase | Its law | Branch | Pull request | State |
 |---|---|---|---|---|---|
-| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `step-2`, made from `m3` | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), merged into `main` (see "Branches") | **in progress** |
-| 2 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `step-3` | | not started |
-| 3 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `step-4` | | not started |
-| 4 | Teaching: the course, topics 00–20, and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `learn` | | waits until phase 3 is done |
+| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `main` (was `step-2`) | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), merged | **in progress** |
+| 2 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `main` | | not started |
+| 3 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `main` | | not started |
+| 4 | Teaching: the course, topics 00–20, and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `main` | | waits until phase 3 is done |
 
 The map of all steps is `prompt_md/last_prompt/BRIDGE_ROADMAP.md`.
 
@@ -25,9 +25,10 @@ three come at the end, as one phase. That phase may still be split into the thre
 
 1. Each step prompt is the law for its phase. A phase ends only when that prompt's gate passes. A test is never
    weakened to pass a gate.
-2. One working branch per phase. Fetch first and build on teammates' work. Every finished, verified piece goes to
-   `main` at once, by fast-forward (Kev asked for all the code in `main`, 2026-12-01; see "Branches"). Work in progress
-   stays off `main` until its checks pass. Never force-push, and never overwrite anyone's branch.
+2. One branch: `main` (Kev, 2026-12-01; see "Branches"). Fetch first and build on teammates' work. A piece of work is
+   committed only when its checks pass, and pushed to GitHub only when the whole suite passes in a clean clone, so
+   `main` on GitHub stays green. Unfinished work stays uncommitted on this computer. Never force-push, and never
+   overwrite anyone's work.
 3. Never flash firmware. Never send the reboot command. Send nothing to a hub that has not been identified.
 4. Never copy private notes or `mesquite-mocap` code into this public repository.
 5. Every result is labelled **simulated** or **hardware**. A check no person has done is **pending**, never passed.
@@ -81,13 +82,12 @@ limit costs at most the units in flight.
 
 ## Branches
 
-On 2026-12-01 Kev asked to merge every branch into `main`. `step-2` already held `m3` and `main`, so `main` was
-fast-forwarded to `step-2` (`7d5450c`): nothing was overwritten, and GitHub marked pull request #1 as merged. Since
-then:
-- the build carries on in the working branch of the phase (`step-2` for phase 1);
-- each time a verified module or stage is committed there, it is pushed and `main` is fast-forwarded to it, so `main`
-  always holds every finished piece;
-- `m3` and `step-2` stay on GitHub until someone asks for them to be deleted; both are wholly inside `main`.
+On 2026-12-01 Kev asked to merge every branch into `main`, and then to keep only `main`.
+- `step-2` already held `m3` and `main`, so `main` was fast-forwarded to `step-2` (`7d5450c`). Nothing was
+  overwritten, and GitHub marked pull request #1 as merged.
+- Then `m3` and `step-2`, both wholly inside `main`, were deleted on GitHub and on this computer (`2d38c93`).
+- From then on every phase works on `main`. Verified modules are committed there as they pass, and pushed after the
+  whole suite passes in a clean clone.
 
 ## Findings carried from the audit of 2026-11-28
 
@@ -118,7 +118,7 @@ The conductor asked these once and did not wait. A default holds until a person 
 
 | # | Question | Default in force |
 |---|---|---|
-| 1 | Which branch for Step 2? | `step-2`, made from `m3` |
+| 1 | Which branch for Step 2? | **Answered by Kev, 2026-12-01:** one branch, `main`. The side branches were merged and deleted |
 | 2 | Who merges? | **Answered by Kev, 2026-12-01:** all the code goes into `main`. Verified work is fast-forwarded into `main` as it lands |
 | 3 | How are pull requests opened, with no GitHub CLI here? | Through GitHub's API with the Git sign-in saved on this computer; if that fails, a one-click link for a person |
 | 4 | Is a teammate writing Step 2 code now? | No. The conductor builds every work package and names its owner as reviewer |
@@ -133,7 +133,7 @@ The conductor asked these once and did not wait. A default holds until a person 
 
 Stages 1a and 1b run as one background workflow, `step2-leaves-pool` (started 2026-12-01 15:10): the eight modules,
 three at a time, M3 first. Each is finished, reviewed from two lenses (maths; contract), fixed, and committed locally on
-`step-2` with a subject line `Step 2: <module>`. **If it is cut off:** `git log --oneline` shows which modules are
+`main` (the branch was called `step-2` until 15:40) with a subject line `Step 2: <module>`. **If it is cut off:** `git log --oneline` shows which modules are
 committed (they are verified). Relaunch the workflow script (saved in this machine's Claude session folder,
 `workflows/scripts/step2-leaves-pool-*.js`) with `args: {"pool": 3, "skip": [<the committed module keys>]}`. The keys
 are `mapping`, `timing`, `calibration`, `parse`, `rotation-tools`, `kalman`, `filters`, `scheduler`. Then:
@@ -144,8 +144,8 @@ are `mapping`, `timing`, `calibration`, `parse`, `rotation-tools`, `kalman`, `fi
 ## How to resume in a new session
 
 1. Read this page, then `CLAUDE.md` and `docs/NEXT_SESSION.md`.
-2. `git fetch`, then look at `git status` on the branch of the phase in progress. Uncommitted files there are work in
-   flight: finish them, do not discard them.
+2. `git fetch`, then look at `git status` on `main`. Uncommitted files there are work in flight: finish them, do not
+   discard them. Local commits that GitHub does not have yet are verified modules waiting for the clean-clone check.
 3. A background workflow does not survive the session that started it. Look at what its engineers left in the working
    tree, check it against the contract, and carry on from the stage table above.
 4. Update this page whenever a stage ends, a person answers, or a check changes state.
