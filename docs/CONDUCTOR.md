@@ -1,0 +1,107 @@
+# Conductor: finishing Mesquite Bridge
+
+This page is the conductor's logbook. The conductor is the session that runs the project's step prompts in order, as
+phases. A new session reads this page first and carries on from **Next action**.
+
+Last updated: 2026-12-01, phase 1 started.
+
+## The phases
+
+| # | Phase | Its law | Branch | Pull request | State |
+|---|---|---|---|---|---|
+| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `step-2`, made from `m3` | not opened yet | **in progress** |
+| 2 | Teaching run 1: topics 00–15 and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `learn-1` | | not started |
+| 3 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `step-3` | | not started |
+| 4 | Teaching run 2: topics 16–18 | the teacher prompt | `learn-2` | | not started |
+| 5 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `step-4` | | not started |
+| 6 | Teaching run 3: topics 19–20 and a final pass | the teacher prompt | `learn-3` | | not started |
+
+The map of all steps is `prompt_md/last_prompt/BRIDGE_ROADMAP.md`.
+
+## The conductor's rules
+
+1. Each step prompt is the law for its phase. A phase ends only when that prompt's gate passes. A test is never
+   weakened to pass a gate.
+2. One branch and one pull request per phase. Fetch first and build on teammates' work. Never force-push, and never
+   overwrite anyone's branch.
+3. Never flash firmware. Never send the reboot command. Send nothing to a hub that has not been identified.
+4. Never copy private notes or `mesquite-mocap` code into this public repository.
+5. Every result is labelled **simulated** or **hardware**. A check no person has done is **pending**, never passed.
+6. Stop only for what needs a person: Max checks, reflashing pods (Danyal, with the binary firmware at `87d7c3b`),
+   live sessions with the suit. While waiting, do the work that does not depend on that check.
+7. After each phase, report in a few lines: what is done, what is pending for people, what is next.
+8. The project's own rules in `CLAUDE.md` hold in every phase.
+
+## Phase 1: Step 2 (M3 and M4)
+
+**Where it starts.** Branch `m3` at `8d5ac6e` holds the Step 2 contract (`docs/STEP2_INTERFACES.md`, version 2), the
+shared types, the configuration and a stub for every module. Branch `step-2` is `m3` with `main` merged in (the
+prompts of `prompt_md/last_prompt/`). `m3` itself is left as it is.
+
+**The baseline, measured on 2026-12-01 (simulated).** Windows 11, Node 24.21.0, AMD Ryzen 5 5600H.
+
+| Check | Committed `m3` (`8d5ac6e`) |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` | clean |
+| `npm test` | 173 of 173 tests pass |
+| `simulate --duration 20`, then `replay --verify` | 22827 messages, SHA-256 `ddb1dfa3…c1616` (the anchor), `VERIFY OK` |
+| `serve --source simulate` with `check --pods 15` | `CHECK OK`: 4568 OSC and 4582 WebSocket messages, 0 problems |
+
+**Work found uncommitted.** On 2026-11-29 a background build of the eight leaf modules was cut off when its session
+closed. Its partial files were still in the working tree: 18 files, about 2,400 lines, type-check and lint clean,
+204 of 205 tests passing (the one failure: `config/scenarios/` was not written yet). A copy is kept in the local ref
+`refs/backup/m3-wip-2026-12-01`. Phase 1 finishes this work; it does not start again.
+
+**The plan**, following the work packages of `docs/STEP2_INTERFACES.md` §1:
+
+| Stage | Work | State |
+|---|---|---|
+| 1a | M3 leaf modules: L1 calibration, L2 mapping, L3 control parsing, L4 sample clock and simulator. Each: finish, two reviews, one fix pass | in progress |
+| 1b | M4 leaf modules: L5 filters, L6 Kalman, L7 rotation tools, L8 scheduler. Same chain, at the same time as 1a | in progress |
+| 2 | M3 integration: C1 channels and control handler, C2 pipeline, records, replay and transports; then C3 the M3 gate as tests; a three-lens review; one fix pass | waits for 1a |
+| 3 | M4 integration: fixed-rate output and filter switching in the channels, the filter comparison, the Kalman worked example, performance, the Max smoke recipe | waits for 1b and 2 |
+| 4 | Documents: `README.md`, `PIPELINE.md`, `PROTOCOL.md`, `FILTERS.md`, `MATH.md`, `DECISIONS.md` (D-23 to D-40), `WORKLOG.md`, `NEXT_SESSION.md` | waits for 3 |
+| 5 | The gates of M3 and M4 run from a clean clone; push; the pull request | waits for 4 |
+
+## Checks that need a person
+
+| Check | Who | For | State |
+|---|---|---|---|
+| The Max interoperability smoke of Step 2 (`docs/MAX.md`): open the starter patch in Max 9 and run its checklist | Kev, or Seyoung | Step 2 §4 | pending: the checklist is written when stage 3 ends |
+| The human team review of the contract (`docs/STEP2_INTERFACES.md`, version 2) | the team | Step 2 §1.4 | pending |
+| A live read-only recording with the hub | Danyal | Step 2 §4, "hardware readiness" (optional) | pending: no hub at this computer |
+
+## The questions of 2026-12-01, and the defaults in force
+
+The conductor asked these once and did not wait. A default holds until a person answers.
+
+| # | Question | Default in force |
+|---|---|---|
+| 1 | Which branch for Step 2? | `step-2`, made from `m3`; one pull request into `main` |
+| 2 | Who merges? | The conductor never merges. Each next phase starts from the previous phase's branch |
+| 3 | How are pull requests opened, with no GitHub CLI here? | Through GitHub's API with the Git sign-in saved on this computer; if that fails, a one-click link for a person |
+| 4 | Is a teammate writing Step 2 code now? | No. The conductor builds every work package and names its owner as reviewer |
+| 5 | Is hardware at hand? | No. Every hardware result stays pending; exact procedures are written for Danyal |
+| 6 | Who runs the Max checks? | Kev, in Max 9 on this computer, from a click-by-click checklist |
+| 7 | What does the course ask of the final deliverables? | A Markdown report, a five-minute demo script, a twelve-slide outline, an optional video script, no dates |
+| 8 | May recordings be committed? | No real-suit recording goes into the public repository; simulator fixtures only |
+| 9 | May later phases install tools? | A project-local Python environment for the laboratory; Playwright and its browser for the dashboard test |
+| 10 | Who publishes v1.0.0? | The conductor prepares it and pushes the tag only after a person confirms the human checks |
+
+## Next action
+
+Stages 1a and 1b are running as two background workflows (`step2-leaves`, one per milestone). When 1a reports:
+1. run the full type-check, lint and test suite;
+2. decide the engineers' requests about the shared files (`src/core/types.ts`, `src/core/config.ts`,
+   `config/default.yaml`, `src/channels/filters/common.ts`);
+3. commit the M3 leaf modules on `step-2`;
+4. start stage 2.
+
+## How to resume in a new session
+
+1. Read this page, then `CLAUDE.md` and `docs/NEXT_SESSION.md`.
+2. `git fetch`, then look at `git status` on the branch of the phase in progress. Uncommitted files there are work in
+   flight: finish them, do not discard them.
+3. A background workflow does not survive the session that started it. Look at what its engineers left in the working
+   tree, check it against the contract, and carry on from the stage table above.
+4. Update this page whenever a stage ends, a person answers, or a check changes state.
