@@ -9,7 +9,7 @@ Last updated: 2026-12-01, phase 1 started.
 
 | # | Phase | Its law | Branch | Pull request | State |
 |---|---|---|---|---|---|
-| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `step-2`, made from `m3` | not opened yet | **in progress** |
+| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `step-2`, made from `m3` | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), a draft | **in progress** |
 | 2 | Teaching run 1: topics 00–15 and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `learn-1` | | not started |
 | 3 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `step-3` | | not started |
 | 4 | Teaching run 2: topics 16–18 | the teacher prompt | `learn-2` | | not started |
@@ -62,6 +62,21 @@ closed. Its partial files were still in the working tree: 18 files, about 2,400 
 | 3 | M4 integration: fixed-rate output and filter switching in the channels, the filter comparison, the Kalman worked example, performance, the Max smoke recipe | waits for 1b and 2 |
 | 4 | Documents: `README.md`, `PIPELINE.md`, `PROTOCOL.md`, `FILTERS.md`, `MATH.md`, `DECISIONS.md` (D-23 to D-40), `WORKLOG.md`, `NEXT_SESSION.md` | waits for 3 |
 | 5 | The gates of M3 and M4 run from a clean clone; push; the pull request | waits for 4 |
+
+## Findings carried from the audit of 2026-11-28
+
+An audit of session 1's code, run before it was pushed, found no blocker: no secret, no personal data, safe to run,
+the reboot rule holds. It left these points, each with the phase that deals with it.
+
+| Finding | Dealt with in |
+|---|---|
+| The reboot guard is tested by name only; no test checks the bytes written to the port | phase 1: `test/integration/safety_runtime.test.ts` checks the bytes |
+| `docs/NEXT_SESSION.md` uses `/tmp` and `&&`, which fail in Windows PowerShell | phase 1: the new `NEXT_SESSION.md` uses commands that run in PowerShell and in Git Bash |
+| `DECISIONS.md` (D-01, D-18) and `REPORT.md` still say the repository has no remote | phase 1: D-23 and D-40 |
+| CI runs Node 20, and the locked `vitest` 5 states Node 22.12 or newer. The Node 20 jobs pass today | phase 1: a decision in `DECISIONS.md` |
+| The WebSocket control path does not check the browser's `Origin` header. Any local page could send a command | phase 3, before a reboot command exists (M5), and phase 5 (the dashboard) |
+| `.gitignore` lacks `.env`, `Thumbs.db`, `desktop.ini`, `.vscode/` | phase 1 |
+| Seven commit messages of session 1 carry a link to the cloud session that wrote them. It is not a credential and it is public history now | nothing to do; never rewrite pushed history |
 
 ## Checks that need a person
 
