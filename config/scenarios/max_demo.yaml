@@ -1,0 +1,51 @@
+# Mesquite Bridge scenario: the Max demo (step 2 brief §4 "Max interoperability smoke"; docs/STEP2_INTERFACES.md §11).
+#
+# What it plants, in APP axes (+Y up; app X = pod axis [0,1,0], app Y = pod axis [0,0,1], app Z = pod axis [1,0,0]):
+#   - LeftHand (id 5) holds six poses for 3 s each and then starts again (one round takes 18 s):
+#        0 s  at rest (identity)
+#        3 s  +90 deg about app +X     (x, y, z, w) = (0.70711, 0, 0, 0.70711)
+#        6 s  at rest
+#        9 s  +90 deg about app +Y     (0, 0.70711, 0, 0.70711)
+#       12 s  at rest
+#       15 s  +90 deg about app +Z     (0, 0, 0.70711, 0.70711)
+#     Each pose is reached at once (a jump, not a glide). The right-hand rule tells what a marker should do:
+#     +90 deg about +X takes +Y to +Z; about +Y takes +Z to +X; about +Z takes +X to +Y.
+#   - the other 14 pods (ids 0-14 without 5) keep the default gentle swings: 30 deg about pod X, Y, Z in turn
+#     (app Z, X, Y), with periods of 3 s + 0.3 s x id. With the same seed they send the same bytes as the default
+#     configuration.
+# Noise, held frames, the hub status lines and the phone stay as in config/default.yaml.
+#
+# Run:  npm run bridge -- serve --source simulate --config config/scenarios/max_demo.yaml --duration 120
+# Every value below is chosen for this demo; none is a claim about the suit.
+
+simulator:
+  seed: 1
+  startWallMs: 1700000000000   # a fixed wall clock, so the whole session is reproducible
+  pods:
+    - { id: 0, motion: { kind: swing, axis: [1, 0, 0], amplitudeDeg: 30, periodS: 3 } }
+    - { id: 1, motion: { kind: swing, axis: [0, 1, 0], amplitudeDeg: 30, periodS: 3.3 } }
+    - { id: 2, motion: { kind: swing, axis: [0, 0, 1], amplitudeDeg: 30, periodS: 3.6 } }
+    - { id: 3, motion: { kind: swing, axis: [1, 0, 0], amplitudeDeg: 30, periodS: 3.9 } }
+    - { id: 4, motion: { kind: swing, axis: [0, 1, 0], amplitudeDeg: 30, periodS: 4.2 } }
+    - id: 5                    # LeftHand: the six poses
+      motion:
+        kind: sequence
+        holdS: 3
+        loop: true
+        poses:
+          - { axis: [0, 0, 1], angleDeg: 0 }    # at rest
+          - { axis: [0, 1, 0], angleDeg: 90 }   # pod axis [0,1,0] is app +X
+          - { axis: [0, 0, 1], angleDeg: 0 }    # at rest
+          - { axis: [0, 0, 1], angleDeg: 90 }   # pod axis [0,0,1] is app +Y
+          - { axis: [0, 0, 1], angleDeg: 0 }    # at rest
+          - { axis: [1, 0, 0], angleDeg: 90 }   # pod axis [1,0,0] is app +Z
+    - { id: 6, motion: { kind: swing, axis: [1, 0, 0], amplitudeDeg: 30, periodS: 4.8 } }
+    - { id: 7, motion: { kind: swing, axis: [0, 1, 0], amplitudeDeg: 30, periodS: 5.1 } }
+    - { id: 8, motion: { kind: swing, axis: [0, 0, 1], amplitudeDeg: 30, periodS: 5.4 } }
+    # 5.699999999999999 is what 3 + 0.3 x 9 gives in floating point: the default pod's period, to the last bit.
+    - { id: 9, motion: { kind: swing, axis: [1, 0, 0], amplitudeDeg: 30, periodS: 5.699999999999999 } }
+    - { id: 10, motion: { kind: swing, axis: [0, 1, 0], amplitudeDeg: 30, periodS: 6 } }
+    - { id: 11, motion: { kind: swing, axis: [0, 0, 1], amplitudeDeg: 30, periodS: 6.3 } }
+    - { id: 12, motion: { kind: swing, axis: [1, 0, 0], amplitudeDeg: 30, periodS: 6.6 } }
+    - { id: 13, motion: { kind: swing, axis: [0, 1, 0], amplitudeDeg: 30, periodS: 6.9 } }
+    - { id: 14, motion: { kind: swing, axis: [0, 0, 1], amplitudeDeg: 30, periodS: 7.2 } }

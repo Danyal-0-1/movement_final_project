@@ -6,7 +6,8 @@
  * sensor has decoded anything new, the second packet is a held frame.
  *
  * The simulator keeps its own clock. The same seed and configuration give the same chunks, with the same stamps.
- * It also keeps the truth (what it planted), so that tests can check what the later stages recover.
+ * It also keeps the truth (what it planted), so that tests can check what the later stages recover, and it can hand
+ * that truth out record by record (`SimulatorCore.onTruth`) for scoring (step 2, D-38).
  */
 import { readFileSync } from 'node:fs';
 import type { SimMotion, SimPodConfig, SimulatorConfig } from '../core/config.js';
@@ -47,6 +48,28 @@ export interface PodTruth {
   firstArrivalAfterBootMs: number[];
 }
 
+/**
+ * The truth of one event, for scoring (docs/STEP2_INTERFACES.md §11, D-38). Never fed to the bridge.
+ *
+ * - `sample`: the chip decoded a sensor sample and stored it (none for a sample lost to dropout or withheld by a
+ *   stall). `index` numbers the pod's decoded samples from 1 and runs on across restarts; a sample withheld by a
+ *   stall keeps its number, so a sample has the same index with the stall and in the same seed's run without it.
+ *   `epoch` counts the pod's boots (0 before its first restart); `tSenseMs` is the simulation time of the decode and
+ *   `ms` its 16-bit stamp. `truth` is the physical pose, `reported` the chip's pose before noise (after a restart: the
+ *   new heading and the decaying tilt error). Both are unit quaternions in the pod frame with w ≥ 0, as the pod
+ *   sends; a scorer maps them with the run's FrameMapper.
+ * - `delivery`: a packet reached the hub (a lost one gives none). It carries the `index` and the stamp `ms` of the
+ *   sample it holds, its `count`, the time it was sent (`tTxMs`) and the time it arrived (`tArrivalMs`; the USB side
+ *   hands it over in a chunk at or after that time). `epoch` is as for a sample.
+ *
+ * All times are simulation milliseconds, on the same clock as `tArrivalNs`.
+ */
+export type TruthRecord =
+  | { kind: 'sample'; id: number; epoch: number; index: number; tSenseMs: number; ms: number; truth: Quat; reported: Quat }
+  | { kind: 'delivery'; id: number; epoch: number; index: number; count: number; ms: number; tTxMs: number; tArrivalMs: number };
+
+type TruthHook = (r: TruthRecord) => void;
+
 interface Delivery {
   tMs: number;
   seq: number;
@@ -81,6 +104,18 @@ export function motionAt(m: SimMotion | undefined, tS: number, csv?: CsvMotion):
     return fromAxisAngle(m.axis, angle);
   }
   if (m.kind === 'turn') return fromAxisAngle(m.axis, m.rateDegPerS * DEG * tS);
+  if (m.kind === 'step') {
+    // Turned from atS on; with periodS, only for the first half of every period (a square wave).
+    const turned = tS >= m.atS && (m.periodS === undefined || (tS - m.atS) % m.periodS < m.periodS / 2);
+    return turned ? fromAxisAngle(m.axis, m.angleDeg * DEG) : IDENTITY;
+  }
+  if (m.kind === 'sequence') {
+    // Pose k is held over [k·holdS, (k+1)·holdS); after the last, loop starts again, or the last one stays.
+    const k = Math.max(0, Math.floor(tS / m.holdS));
+    const n = m.poses.length;
+    const pose = m.poses[m.loop ? k % n : Math.min(k, n - 1)];
+    return fromAxisAngle(pose.axis, pose.angleDeg * DEG);
+  }
   if (!csv) throw new Error('simulator: csv motion not loaded');
   const { t, q } = csv;
   let ts = tS;
@@ -113,6 +148,12 @@ export function defaultPods(): SimPodConfig[] {
   }));
 }
 
+/** Normalised, with w ≥ 0: the pod rebuilds w ≥ 0 (brief §2.6). */
+function podSign(q: Quat): Quat {
+  const unit = normalize(q);
+  return unit.w < 0 ? neg(unit) : unit;
+}
+
 class PodSim {
   readonly truth: PodTruth;
   private readonly rng: Rng;
@@ -126,6 +167,8 @@ class PodSim {
   private readonly drift: number;
   private readonly restarts: { atMs: number; offlineMs: number }[];
   private restartIndex = 0;
+  /** While fromMs ≤ t < toMs the sensor stores nothing it decodes, once it has a sample to repeat (D-38). */
+  private readonly stalls: { fromMs: number; toMs: number }[];
 
   private online = true;
   private bootMs = 0;
@@ -152,6 +195,8 @@ class PodSim {
     private readonly cfg: SimulatorConfig,
     private readonly pod: SimPodConfig,
     private readonly nextSeq: () => number,
+    /** The truth hook in force (SimulatorCore.onTruth), read at each event. */
+    private readonly hook: () => TruthHook | null,
   ) {
     if (!Number.isInteger(pod.id) || pod.id < 0 || pod.id > MAX_POD_ID) {
       throw new Error(`simulator: pod id ${pod.id} is not 0..16`);
@@ -180,11 +225,18 @@ class PodSim {
       .filter((r) => r.id === pod.id)
       .map((r) => ({ atMs: r.atS * 1000, offlineMs: (r.offlineS ?? cfg.restartOfflineS) * 1000 }))
       .sort((a, b) => a.atMs - b.atMs);
+    this.stalls = cfg.stalls
+      .filter((s) => s.id === pod.id)
+      .map((s) => ({ fromMs: s.atS * 1000, toMs: (s.atS + s.durationS) * 1000 }));
     // The pod has been running for a while when the simulation starts.
     this.clockOffsetMs = Math.floor(this.rng.next() * 600_000);
     this.txCount = Math.floor(this.rng.next() * 65536);
     this.nextSensorMs = this.rng.next() * this.sensorMs;
     this.nextTxMs = this.rng.next() * this.txMs;
+    // Set start counters replace the drawn ones after the draws, so every later draw is unchanged (D-38).
+    // The pod clock reads startMs at t = 0: ms = (t − boot + offset) mod 65536.
+    if (pod.startCount !== undefined) this.txCount = pod.startCount;
+    if (pod.startMs !== undefined) this.clockOffsetMs = pod.startMs;
   }
 
   /** The pod's true orientation at simulation time tMs: sensor axes → world axes, in the pod frame. */
@@ -252,15 +304,33 @@ class PodSim {
       this.cfg.warmupDriftDegPerMin * Math.exp(-(tMs - this.bootMs) / (this.cfg.warmupTauS * 1000));
     this.driftRad += (((this.drift + warm) * DEG) / 60000) * dt;
     if (this.rng.next() < this.dropout) return; // this sample is never decoded
-    let q = this.estimateAt(tMs);
+    const reported = this.estimateAt(tMs);
+    let q = reported;
     if (this.noiseSigma > 0) {
       const s = this.noiseSigma;
       q = mul(q, exp([this.rng.gauss() * s, this.rng.gauss() * s, this.rng.gauss() * s]));
     }
-    q = normalize(q);
-    if (q.w < 0) q = neg(q); // the pod rebuilds w ≥ 0 (§2.6)
+    q = podSign(q);
+    const index = ++this.decoded;
+    // A stall: the draws above were made as usual, but the sample is not stored, so the radio repeats the last one.
+    // The first sample after a boot is stored even then: the radio has nothing to repeat before it, and a pod that
+    // sent nothing would make fewer draws than the same seed's run without the stall.
+    if (this.sample && this.stalls.some((st) => st.fromMs <= tMs && tMs < st.toMs)) return;
     const ms = Math.floor(tMs - this.bootMs + this.clockOffsetMs) & 0xffff;
-    this.sample = { q, ms, index: ++this.decoded };
+    this.sample = { q, ms, index };
+    const hook = this.hook();
+    if (hook) {
+      hook({
+        kind: 'sample',
+        id: this.pod.id,
+        epoch: this.truth.bootsMs.length,
+        index,
+        tSenseMs: tMs,
+        ms,
+        truth: podSign(this.truthAt(tMs)),
+        reported: podSign(reported),
+      });
+    }
   }
 
   private transmit(tMs: number, out: Delivery[]): void {
@@ -270,7 +340,11 @@ class PodSim {
     const count = this.txCount;
     this.txCount = (this.txCount + 1) & 0xffff;
     this.truth.transmitted++;
-    if (this.rng.next() < this.loss) {
+    // Both draws are made for every packet sent, lost or not, in the order they always had (loss, then jitter). So
+    // a run with loss differs from the same seed's run without it only by the packets lost (D-38).
+    const lost = this.rng.next() < this.loss;
+    const arrival = tMs + this.cfg.radioLatencyMs + this.rng.next() * this.cfg.radioJitterMs;
+    if (lost) {
       if (this.deliveredSinceBoot) this.pendingLost++;
       return;
     }
@@ -282,10 +356,14 @@ class PodSim {
     this.truth.delivered++;
     const b = this.cfg.battery;
     const battPercent = Math.max(0, Math.min(100, b.startPercent - (b.decayPercentPerHour * tMs) / 3_600_000));
-    const arrival = tMs + this.cfg.radioLatencyMs + this.rng.next() * this.cfg.radioJitterMs;
     if (this.awaitingFirstArrival) {
       this.awaitingFirstArrival = false;
       this.truth.firstArrivalAfterBootMs.push(arrival);
+    }
+    const hook = this.hook();
+    if (hook) {
+      const epoch = this.truth.bootsMs.length;
+      hook({ kind: 'delivery', id: this.pod.id, epoch, index: s.index, count, ms: s.ms, tTxMs: tMs, tArrivalMs: arrival });
     }
     out.push({
       tMs: arrival,
@@ -299,6 +377,11 @@ class PodSim {
 export class SimulatorCore {
   readonly pods: PodSim[];
   readonly startWallMs: number;
+  /**
+   * Called synchronously with every stored sensor sample and every packet that reaches the hub, per pod in time
+   * order (D-38). It draws nothing from any random generator, so setting it changes no byte. For scoring only.
+   */
+  onTruth: TruthHook | null = null;
   private tick = 0;
   private seq = 0;
   private pending: Delivery[] = [];
@@ -318,7 +401,7 @@ export class SimulatorCore {
     wallMs: number = Date.now(),
   ) {
     const nextSeq = (): number => this.seq++;
-    this.pods = (cfg.pods ?? defaultPods()).map((p) => new PodSim(cfg, p, nextSeq));
+    this.pods = (cfg.pods ?? defaultPods()).map((p) => new PodSim(cfg, p, nextSeq, () => this.onTruth));
     const ids = this.pods.map((p) => p.truth.id);
     if (new Set(ids).size !== ids.length) throw new Error('simulator: two pods share an id');
     this.startWallMs = cfg.startWallMs ?? wallMs;

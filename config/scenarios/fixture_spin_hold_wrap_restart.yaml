@@ -1,0 +1,37 @@
+# Mesquite Bridge scenario: Kev's fixture, a sustained spin with a held run, both counter wraps, packet gaps and a
+# restart (prompt_md/TEAM_TASKS.md; docs/STEP2_INTERFACES.md §11).
+#
+# What it plants, in APP axes (+Y up; app X = pod axis [0,1,0], app Y = pod axis [0,0,1], app Z = pod axis [1,0,0]):
+# one pod, LeftHand (id 5), turning about app +Y at a steady 90 deg/s, from identity at 0 s: +90 deg x t.
+#    2.0 s  `ms` wraps: the pod's clock reads 63536 at 0 s, so the first sample decoded from 2.000 s on is stamped
+#           from 0 again (65535 -> 0).
+#    4.0 s  `count` wraps: the first packet carries 65408, so the packet sent 128 send intervals (4.000 s) after it
+#           carries 0 (65535 -> 0).
+#    6.0 s  to 6.5 s: a stall. The chip stores no sample it decodes, the radio keeps sending: the 16 packets sent
+#           meanwhile all carry the last sample decoded before 6 s (its first packet, then 15 held frames; measured,
+#           test/sources/simulator_step2.test.ts) while the pod turns on by 45 deg.
+#   10.0 s  a restart. The pod is silent for 1 s, then starts again at 11.0 s: `count` and `ms` from 0, and its
+#           reported pose from identity, turning at the same rate: +90 deg x (t - 11 s) about app +Y. Its heading
+#           is zeroed again; a pure turn about the vertical leaves no tilt error to decay.
+#   all along: 2 % of the packets are lost in the radio (gaps in `count`), and held frames come from the sensor
+#           dropout of config/default.yaml.
+# The loss is drawn from the seed, so the packets lost are the same in every run; SimulatorCore.onTruth and
+# SimulatorCore.truth() tell which.
+# Run at least 20 s to see all of it.
+#
+# Run:  npm run bridge -- simulate --config config/scenarios/fixture_spin_hold_wrap_restart.yaml --duration 20
+# Every value below is chosen for this fixture; none is a claim about the suit.
+
+simulator:
+  seed: 1
+  startWallMs: 1700000000000   # a fixed wall clock, so the whole session is reproducible
+  pods:
+    - id: 5                    # LeftHand
+      motion: { kind: turn, axis: [0, 0, 1], rateDegPerS: 90 }   # pod axis [0,0,1] is app +Y
+      startMs: 63536           # 65536 - 2000: `ms` wraps 2 s into the run
+      startCount: 65408        # 65536 - 128: `count` wraps 128 packets (4 s at 32 Hz) after the first one
+      lossPercent: 2
+  stalls:
+    - { id: 5, atS: 6, durationS: 0.5 }
+  restarts:
+    - { id: 5, atS: 10, offlineS: 1 }

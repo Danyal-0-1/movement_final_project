@@ -1,0 +1,39 @@
+# Mesquite Bridge scenario: the step session of the filter comparison (docs/STEP2_INTERFACES.md §12).
+#
+# What it plants, in APP axes (+Y up; app X = pod axis [0,1,0], app Y = pod axis [0,0,1], app Z = pod axis [1,0,0]):
+# two pods that jump by 90 deg about app +Y and back, again and again (a square wave). From 2 s on, every 2.13 s:
+# turned for 1.065 s, then back at rest for 1.065 s. Steps up are at 2 s, 4.13 s, 6.26 s, ...; steps back at
+# 3.065 s, 5.195 s, ...
+#   - LeftHand  (id 5): rests at identity; turned, it is at +90 deg about app +Y.
+#   - RightHand (id 8): rests at +135 deg about app +Y; turned, it is at +225 deg. Its step crosses the half turn,
+#     where the quaternion the pod sends changes sign (the pod sends w >= 0): the shortest arc between its two
+#     poses is still 90 deg, and a filter that blends without choosing the nearer sign goes 270 deg the wrong way.
+# The period is 2.13 s, not 2 s, on purpose: 1 s holds exactly 32 send intervals and 55 sensor intervals, so steps
+# on whole seconds would all fall at the same phase of both grids. With 2.13 s, twenty steps up are spread over the
+# send interval with no gap wider than 8 % of it, and over the sensor interval with none wider than 5 % (calculated).
+# Run at least 45 s for 20 steps up and 20 steps back.
+# The truth of every sample comes from SimulatorCore.onTruth.
+#
+# The stall, loss and restart versions are this file with one more key, on the same seed, for example:
+#   --set "simulator.stalls=[{id: 5, atS: 10, durationS: 0.2}]"
+#   --set simulator.lossPercent=5
+#   --set "simulator.restarts=[{id: 5, atS: 10}]"
+# A stall or loss version makes every random draw this file makes (D-38): it differs only by the samples the stall
+# withholds or the packets lost, and where a USB hand-over is cut (simulator.splitProb) after a chunk that a loss
+# left empty: such a record arrives a chunk or two earlier or later (5 % loss over 30 s, measured: 135 of the 1820
+# records, by at most 12 ms). A restart version is the same until the restart; the pod that restarts draws
+# anew from its boot on.
+# The three comparison sessions share their seed, so a pod has the same held frames, noise and radio timing in each.
+#
+# Run:  npm run bridge -- simulate --config config/scenarios/compare_step.yaml --duration 45
+# Every value below is chosen for this fixture; none is a claim about the suit.
+
+simulator:
+  seed: 1
+  startWallMs: 1700000000000   # a fixed wall clock, so the whole session is reproducible
+  pods:
+    - id: 5                    # LeftHand
+      motion: { kind: step, axis: [0, 0, 1], angleDeg: 90, atS: 2, periodS: 2.13 }   # pod axis [0,0,1] is app +Y
+    - id: 8                    # RightHand
+      orientation: [0, 0, 0.9238795325112867, 0.3826834323650898]   # +135 deg about pod +Z = app +Y: (0, 0, sin 67.5 deg, cos 67.5 deg)
+      motion: { kind: step, axis: [0, 0, 1], angleDeg: 90, atS: 2, periodS: 2.13 }

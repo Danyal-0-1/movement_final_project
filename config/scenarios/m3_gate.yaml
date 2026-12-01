@@ -1,0 +1,24 @@
+# Mesquite Bridge scenario: the M3 gate (step 2 brief §2 "M3 gate"; docs/STEP2_INTERFACES.md §11).
+#
+# What it plants, in APP axes (+Y up; app X = pod axis [0,1,0], app Y = pod axis [0,0,1], app Z = pod axis [1,0,0]):
+#   - one pod, LeftHand (id 5); no other pod is present;
+#   - 0 s to 4 s: still, turned +30 deg about app +Y (a known heading, not identity, so that a zero has work to do);
+#   - from 4 s on: turned a further +90 deg about app +Y, at once, and still again (+120 deg about app +Y in all).
+# A zero taken before 4 s therefore gives, after 4 s, a delta of +90 deg about app +Y:
+#   (x, y, z, w) = (0, 0.70711, 0, 0.70711); at half gain +45 deg: (0, 0.38268, 0, 0.92388).
+# No sensor noise is planted, so every sample of a pose is the same number, and the planted turn is exact up to the
+# pod's 16-bit encoding: the delta is within 0.01 deg of +90 deg about app +Y (measured 0.0034 deg, simulated;
+# test/sources/simulator_step2.test.ts).
+# Held frames (simulator.sensorDropout), the hub status lines and the phone stay as in config/default.yaml.
+#
+# Run:  npm run bridge -- serve --source simulate --config config/scenarios/m3_gate.yaml --duration 20
+# Every value below is chosen for this fixture; none is a claim about the suit.
+
+simulator:
+  seed: 1
+  startWallMs: 1700000000000   # a fixed wall clock, so the whole session is reproducible
+  pods:
+    - id: 5                    # LeftHand
+      orientation: [0, 0, 0.25881904510252074, 0.9659258262890683]   # +30 deg about pod +Z = app +Y: (0, 0, sin 15 deg, cos 15 deg)
+      motion: { kind: step, axis: [0, 0, 1], angleDeg: 90, atS: 4 }  # pod axis [0,0,1] is app +Y
+      noiseDegRms: 0

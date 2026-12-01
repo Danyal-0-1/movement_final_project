@@ -4,14 +4,20 @@
  *   held?     the same sensor sample as the packet before (same `ms`)
  *   gap       how many packets the radio lost just before this one (from `count`)
  *   restart?  the pod's counters jumped, and its orientation snapped to near identity
+ *   suspect?  the counters jumped but the orientation did not snap: the packet is held back, not a measurement,
+ *             and the next packet decides between a restart and a corrupt packet (D-11, D-25)
  *   status    fresh / held / stale / lost
+ *
+ * `ms` is checked against the anchor: the first packet that carried the current sample, at its arrival basis (D-25).
+ * A packet that carries on from an anchor becomes the next one through `follow`; a packet whose counters jumped
+ * starts afresh at its own arrival.
  *
  * It reads no clock. "Now" is the arrival time of the newest chunk.
  */
 import type { Config } from '../core/config.js';
 import type { PodHealth, PodRec, PodSample, PodStatus } from '../core/types.js';
 import { POD_NAMES } from '../protocol/constants.js';
-import { type Anchor, type Stamp, evidence, isJump, isNearIdentity } from './restart.js';
+import { type Anchor, type Stamp, evidence, follow, isJump, isNearIdentity } from './restart.js';
 
 type StateConfig = Config['state'];
 
@@ -67,6 +73,9 @@ export class PodTracker {
     let held = false;
     let gap = 0;
     let restart = false;
+    let suspect = false;
+    // The anchor this packet becomes unless it is held: afresh at its arrival, or following the one it carries on from.
+    let next: Anchor = { ms: rec.ms, tNs: t };
 
     if (rec.legacy) {
       // A legacy JSON pod sends no count and no ms: nothing to detect.
@@ -75,45 +84,54 @@ export class PodTracker {
       // The first packet from this pod.
     } else if (this.suspect) {
       const s = this.suspect;
-      const fromSuspect = evidence(s.stamp, s.stamp, cur, rc);
-      if (!isJump(fromSuspect)) {
-        // This packet carries on from the suspect one: the pod really did restart.
-        restart = true;
-        held = fromSuspect.held;
-        gap = fromSuspect.gap;
+      // The stream carrying on from before the suspect proves it was a glitch, so that is asked first: with the
+      // one-sided window a packet may also seem to carry on from a suspect whose `ms` jumped ahead, as a late one.
+      const fromBefore = evidence(s.before.prev, s.before.anchor, cur, rc);
+      if (!isJump(fromBefore)) {
+        // This packet carries on from before the suspect one: that packet was a glitch.
+        // It stood where a real packet should have been, so it is not also counted as lost.
+        this.glitches++;
+        held = fromBefore.held;
+        gap = Math.max(0, fromBefore.gap - 1);
+        this.anchor = s.before.anchor;
+        this.lastFreshNs = s.before.lastFreshNs;
         this.suspect = null;
+        next = follow(s.before.anchor, cur, rc);
       } else {
-        const fromBefore = evidence(s.before.prev, s.before.anchor, cur, rc);
-        if (!isJump(fromBefore)) {
-          // This packet carries on from before the suspect one: that packet was a glitch.
-          // It stood where a real packet should have been, so it is not also counted as lost.
-          this.glitches++;
-          held = fromBefore.held;
-          gap = Math.max(0, fromBefore.gap - 1);
-          this.anchor = s.before.anchor;
-          this.lastFreshNs = s.before.lastFreshNs;
+        const fromSuspect = evidence(s.stamp, s.stamp, cur, rc);
+        if (!isJump(fromSuspect)) {
+          // This packet carries on from the suspect one: the pod really did restart, at the suspect.
+          restart = true;
+          held = fromSuspect.held;
+          gap = fromSuspect.gap;
           this.suspect = null;
+          next = follow(s.stamp, cur, rc);
         } else if (isNearIdentity(rec.q, rc.identityDeg)) {
           restart = true;
           this.suspect = null;
         } else {
           this.suspect = { stamp: cur, before: s.before };
+          suspect = true;
         }
       }
     } else {
       const e = evidence(this.prev, this.anchor, cur, rc);
       if (isJump(e)) {
         if (isNearIdentity(rec.q, rc.identityDeg)) restart = true;
-        else this.suspect = { stamp: cur, before: { prev: this.prev, anchor: this.anchor, lastFreshNs: this.lastFreshNs } };
+        else {
+          this.suspect = { stamp: cur, before: { prev: this.prev, anchor: this.anchor, lastFreshNs: this.lastFreshNs } };
+          suspect = true;
+        }
       } else {
         held = e.held;
         gap = e.gap;
+        next = follow(this.anchor, cur, rc);
       }
     }
 
     if (this.packets === 0) this.firstNs = t;
     if (!held) {
-      this.anchor = { ms: rec.ms, tNs: t };
+      this.anchor = next;
       this.lastFreshNs = t;
     }
     this.prev = cur;
@@ -127,7 +145,9 @@ export class PodTracker {
     this.window.push({ tNs: t, held, gap });
     this.prune(t);
 
-    return { rec, held, gap, restart, status: this.statusAt(t) };
+    const status = this.statusAt(t);
+    // `suspect` appears only on a suspect packet, so every other sample keeps session 1's shape.
+    return suspect ? { rec, held, gap, restart, suspect, status } : { rec, held, gap, restart, status };
   }
 
   private prune(t: bigint): void {
