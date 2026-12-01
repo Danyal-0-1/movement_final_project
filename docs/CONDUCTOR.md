@@ -120,8 +120,12 @@ The conductor asked these once and did not wait. A default holds until a person 
 
 ## Next action
 
-Relaunch stages 1a and 1b from the work in the tree, in small units: finish each module, review it, fix it, and commit
-it to `step-2` as soon as its checks pass. Then:
+Stages 1a and 1b run as one background workflow, `step2-leaves-pool` (started 2026-12-01 15:10): the eight modules,
+three at a time, M3 first. Each is finished, reviewed from two lenses (maths; contract), fixed, and committed locally on
+`step-2` with a subject line `Step 2: <module>`. **If it is cut off:** `git log --oneline` shows which modules are
+committed (they are verified). Relaunch the workflow script (saved in this machine's Claude session folder,
+`workflows/scripts/step2-leaves-pool-*.js`) with `args: {"pool": 3, "skip": [<the committed module keys>]}`. The keys
+are `mapping`, `timing`, `calibration`, `parse`, `rotation-tools`, `kalman`, `filters`, `scheduler`. Then:
 1. decide the engineers' requests about the shared files (`src/core/types.ts`, `src/core/config.ts`,
    `config/default.yaml`, `src/channels/filters/common.ts`);
 2. start stage 2 (M3 integration) once the four M3 modules are committed.
