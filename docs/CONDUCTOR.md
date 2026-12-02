@@ -3,14 +3,14 @@
 This page is the conductor's logbook. The conductor is the session that runs the project's step prompts in order, as
 phases. A new session reads this page first and carries on from **Next action**.
 
-Last updated: 2026-12-01 22:10. Phase 1 is paused; phase 2 (teaching, run 1) started on the code already on `main`.
+Last updated: 2026-12-02 11:30. Phases 1 and 2 run side by side: Step 2's last five leaf modules, and the course.
 
 ## The phases
 
 | # | Phase | Its law | Branch | Pull request | State |
 |---|---|---|---|---|---|
-| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `main` (was `step-2`) | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), merged | **paused** since 21:40 (see below) |
-| 2 | Teaching, run 1: topics 00–15 and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `main` | | **in progress** since 21:50, on the topics whose code is on `main` |
+| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `main` (was `step-2`) | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), merged | **in progress**: the last five leaf modules, since 2026-12-02 11:20 |
+| 2 | Teaching, run 1: topics 00–15 and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `main` | | **in progress**, alongside phase 1 |
 | 3 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `main` | | not started |
 | 4 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `main` | | not started |
 | 5 | Teaching, runs 2 and 3: topics 16–20 and a final pass over the course | the teacher prompt | `main` | | after phase 4 |
@@ -32,6 +32,10 @@ The map of all steps is `prompt_md/last_prompt/BRIDGE_ROADMAP.md`.
   only the topics whose code exists at this run." Code counts when it is committed on `main` with its tests passing.
   So run 1 teaches topics 00–04, 06, 07, 10 and 11 and builds the Python laboratory. Topics 05, 08, 09 and 12–15 wait
   for Step 2's modules, and a second run writes them. Phase 1 resumes when Kev says so.
+- 2026-12-02 11:10. Kev asked to run the teacher prompt again "now that it's all complete". It was not: the five leaf
+  modules were still uncommitted, and the course's first stage had stopped when the session closed. Asked once, Kev
+  chose **both at once**: finish, review and commit the five modules while the course is written; the lessons on those
+  modules (topics 05, 08, 09 and 12–14) are written as soon as each lands. Topic 15 waits for Step 2's integration.
 
 ## The conductor's rules
 
@@ -101,6 +105,18 @@ unverified. The rotation tools were untouched. The whole working tree at 21:45 i
 `refs/backup/step2-finish-stopped-2026-12-01`. The tree before the run is `refs/backup/pre-pull-2026-12-01`, so the
 run's edits are exactly the difference between the two (apart from this logbook).
 
+**The last run of the leaf modules, from 2026-12-02 11:20** (`step2-leaves-final`, run `wf_7f811a1a-56a`). It starts
+from the stopped run's working tree, unchanged overnight, and adds a third, adversarial-testing reviewer:
+- calibration: an independent recheck of the first run's fix decisions (the major and both rejections), then the commit;
+- rotation tools: the fix of the 9 recorded findings, a recheck of the blocker and the major, then an adversarial
+  tester, a fix of what it finds, and the commit;
+- Kalman: three reviews (maths and numerics; contract and edge cases; adversarial tests), a fix, a recheck, the commit;
+- filters: finish the half-done fix of the 7 minor findings, an adversarial tester, a fix, then the commit after
+  Kalman, which the factory calls;
+- scheduler: finish the build, three reviews, a fix, a recheck, the commit.
+
+Commits go one at a time on `main`, subject `Step 2: <module>`. They are local until a clean-clone check passes.
+
 **The usage limit, 2026-12-01 about 14:30.** All eight leaf builders were stopped by the plan's 5-hour usage limit
 (reset at 18:20 Phoenix time) before any of them reported. Their files stayed in the working tree: about 5,300 new lines,
 including the six scenario files, `src/core/eigen.ts`, most of `mapping.ts`, and tests for parsing, calibration,
@@ -131,14 +147,15 @@ scratchpad: Python 3.12, numpy, matplotlib, pytest, mypy.
 
 | Stage | Work | State |
 |---|---|---|
-| 1 | The foundation: the lab package, the `Quaternion` and the frame map proven equal to the bridge on shared fixtures, the example, figure and lesson checkers, `NOTATION.md`, the course map, the CI job `lab-tests` | running (`learn-foundation`, run `wf_7da588d2-b23`) |
+| 1 | The foundation: the lab package, the `Quaternion` and the frame map proven equal to the bridge on shared fixtures, the example, figure and lesson checkers, `NOTATION.md`, the course map, the CI job `lab-tests` | running again (`learn-foundation-finish`, run `wf_10ef4724-a34`). The first build (`wf_7da588d2-b23`) stopped half done when the session closed on 2026-12-01 at 22:35; this run finishes it, then three reviewers, a fixer and a verifier |
 | 2 | Topics 03 and 04, the quaternion lessons, which set the model for the rest | waits for 1 |
-| 3 | Topics 10, 11 and 02 | waits for 2 |
-| 4 | Topics 06, 07, 01 and 00 | waits for 3 |
-| 5 | Glossary, references with every link checked, open questions, study plan, the README's study paths, WORKLOG; every check in a clean clone; push | waits for 4 |
+| 3 | Topics 10, 11, 02, 06, 07, 01 and 00 | waits for 2 |
+| 4 | Topics 05, 08, 09, 12, 13 and 14, each as soon as its Step 2 module is on `main` | waits for 2 and for phase 1 |
+| 5 | Glossary, references with every link checked, open questions, study plan, the README's study paths, WORKLOG; a last check of the whole course against the teacher prompt; every check in a clean clone; push | waits for 3 and 4 |
 
-Each topic: one author writes the lab module, the worked examples, the figures, both lessons and the solutions; an
-independent reviewer checks it against the prompt's §2, fixes what is wrong and commits it.
+Each topic: one author writes the lab module, the worked examples, the figures, both lessons and the solutions. Three
+independent reviewers read it, one each for the mathematics, the truth of what it says about the code, and the
+teaching standards with the links. A fixer applies their findings; a last verifier re-runs every check and commits.
 
 ## Branches
 
@@ -206,25 +223,27 @@ The conductor asked these once and did not wait. A default holds until a person 
 
 ## Next action
 
-**Teaching (phase 2).** The background workflow `learn-foundation` (run `wf_7da588d2-b23`, started 2026-12-01 21:55)
-builds and reviews stage 1. When it reports: read the review, commit the foundation in the worktree, fast-forward
-`main` here, and launch stage 2. **If the run is cut off:** `git log` shows the committed stages and topics, each
-checked before its commit. Files written but not committed stay in the worktree; look at them before relaunching the
-stage. `docs/learn/PLAN.md` §5 lists the stages.
+Two background workflows run side by side (started 2026-12-02 about 11:20):
+- **Phase 1:** `step2-leaves-final` (run `wf_7f811a1a-56a`) finishes and commits the five leaf modules on `main`
+  here, one at a time.
+- **Phase 2:** `learn-foundation-finish` (run `wf_10ef4724-a34`) finishes stage 1 of the course in the worktree.
 
-**Step 2 (phase 1) is paused** until Kev says to resume it. To resume:
-1. Decide what to do with the stopped run's half-done edits (see "The stopped run" above): let the fix and build
-   agents finish them, or take those files back to `refs/backup/pre-pull-2026-12-01` first.
-2. Relaunch for the five modules left (calibration's commit; the rotation tools' fix and recheck; the Kalman reviews
-   and fix; the filters' fix; the scheduler). Each module's recorded reviews are in this machine's session scratchpad
-   (`s2/notes/<module>.md`), and the stopped run's script is saved as `workflows/scripts/step2-leaves-finish-*.js` in
-   the Claude session folder.
-3. Then decide the engineers' requests about the shared files (`src/core/types.ts`, `src/core/config.ts`,
+When the foundation reports: commit it in the worktree, rebase the worktree's commits onto `main` if `main` has moved,
+fast-forward `main`, run the whole suite and the lab's checks in a clean clone, push, and launch stage 2 (topics 03
+and 04). Each topic of stage 4 starts when its module is on `main`.
+
+When the leaf modules report:
+1. Check every new commit and the whole suite in a clean clone (lint, type-check, tests, build, the anchor), then push.
+2. Decide the engineers' requests about the shared files (`src/core/types.ts`, `src/core/config.ts`,
    `config/default.yaml`, `src/channels/filters/common.ts`). For example, the mapping's ε constants and the rotation
    tools' thresholds belong in `config/default.yaml` (CLAUDE.md: every default lives there).
-4. Start stage 2 (M3 integration). Its workflow script is drafted in the session scratchpad (`wf_m3_integrate.js`,
-   updated for `main` and told never to regenerate Danyal's patch).
-5. When Step 2's modules are on `main`, run the teacher prompt again for topics 05, 08, 09 and 12–15.
+3. Start stage 2 of phase 1 (M3 integration). Its workflow script is drafted in the session scratchpad
+   (`wf_m3_integrate.js`, updated for `main` and told never to regenerate Danyal's patch).
+
+**If either run is cut off:** `git log` shows what is committed; each commit was checked first. Files written but not
+committed stay in the working tree or the worktree: back them up to a `refs/backup/...` ref and look at them before
+relaunching. Each module's recorded reviews are in this machine's session scratchpad (`s2/notes/<module>.md`); the
+saved workflow scripts are in the Claude session folder (`workflows/scripts/`).
 
 ## How to resume in a new session
 
