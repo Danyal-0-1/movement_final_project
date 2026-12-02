@@ -3,14 +3,14 @@
 This page is the conductor's logbook. The conductor is the session that runs the project's step prompts in order, as
 phases. A new session reads this page first and carries on from **Next action**.
 
-Last updated: 2026-12-01 15:00, phase 1 in progress; the teaching runs moved to the end.
+Last updated: 2026-12-01 22:10. Phase 1 is paused; phase 2 (teaching, run 1) started on the code already on `main`.
 
 ## The phases
 
 | # | Phase | Its law | Branch | Pull request | State |
 |---|---|---|---|---|---|
-| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `main` (was `step-2`) | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), merged | **in progress** |
-| 2 | Teaching, run 1: topics 00–15 and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `main` | | starts when phase 1 is done |
+| 1 | Step 2: M3 and M4 | `prompt_md/STEP2_MASTER_PROMPT.md` with `prompt_md/TEAM_TASKS.md` | `main` (was `step-2`) | [#1](https://github.com/Danyal-0-1/movement_final_project/pull/1), merged | **paused** since 21:40 (see below) |
+| 2 | Teaching, run 1: topics 00–15 and the Python laboratory | `prompt_md/last_prompt/BRIDGE_TEACHER_PROMPT.md` | `main` | | **in progress** since 21:50, on the topics whose code is on `main` |
 | 3 | Step 3: M5 the Max package, M6 the test bench, the first live session | `prompt_md/last_prompt/BRIDGE_STEP3_MASTER_PROMPT.md` | `main` | | not started |
 | 4 | Step 4: M7 the dashboard, the worn-suit session, the release, the report | `prompt_md/last_prompt/BRIDGE_STEP4_MASTER_PROMPT.md` | `main` | | not started |
 | 5 | Teaching, runs 2 and 3: topics 16–20 and a final pass over the course | the teacher prompt | `main` | | after phase 4 |
@@ -27,6 +27,11 @@ The map of all steps is `prompt_md/last_prompt/BRIDGE_ROADMAP.md`.
   Step 4, phase 2 moves to the end.
 - The teacher prompt asks for a `learn-<step>` branch and a pull request. Kev's one-branch rule (see "Branches") is
   newer, so teaching works on `main` too.
+- 21:45. Kev pasted the whole teacher prompt, and the Step 2 run `step2-leaves-finish` stopped (by Kev or by the app)
+  before any of its agents reported. Read as: start teaching now. The teacher prompt's own rule sets the scope: "Write
+  only the topics whose code exists at this run." Code counts when it is committed on `main` with its tests passing.
+  So run 1 teaches topics 00–04, 06, 07, 10 and 11 and builds the Python laboratory. Topics 05, 08, 09 and 12–15 wait
+  for Step 2's modules, and a second run writes them. Phase 1 resumes when Kev says so.
 
 ## The conductor's rules
 
@@ -68,8 +73,33 @@ closed. Its partial files were still in the working tree: 18 files, about 2,400 
 
 | Stage | Work | State |
 |---|---|---|
-| 1a | M3 leaf modules: L1 calibration, L2 mapping, L3 control parsing, L4 sample clock and simulator. Each: finish, two reviews, one fix pass | in progress: partly built, then stopped by the usage limit (below) |
-| 1b | M4 leaf modules: L5 filters, L6 Kalman, L7 rotation tools, L8 scheduler. Same chain, at the same time as 1a | in progress: partly built, then stopped by the usage limit (below) |
+| 1a | M3 leaf modules: L1 calibration, L2 mapping, L3 control parsing, L4 sample clock and simulator. Each: finish, two reviews, one fix pass | three committed; calibration finished and checked, its commit is running (table below) |
+| 1b | M4 leaf modules: L5 filters, L6 Kalman, L7 rotation tools, L8 scheduler. Same chain | running in `step2-leaves-finish` (table below) |
+| 2 | M3 integration: C1 channels and control handler, C2 pipeline, records, replay and transports; then C3 the M3 gate as tests; a three-lens review; one fix pass | waits for 1a |
+| 3 | M4 integration: fixed-rate output and filter switching in the channels, the filter comparison, the Kalman worked example, performance, the Max smoke recipe | waits for 1b and 2 |
+| 4 | Documents: `README.md`, `PIPELINE.md`, `PROTOCOL.md`, `FILTERS.md`, `MATH.md`, `DECISIONS.md` (D-23 to D-40), `WORKLOG.md`, `NEXT_SESSION.md` | waits for 3 |
+| 5 | The gates of M3 and M4 run from a clean clone; push | waits for 4 |
+
+**The leaf modules on 2026-12-01 at 21:45** (all results *simulated*; no module has run on a hub):
+
+| Module | Owner | State |
+|---|---|---|
+| S6 mapping and scalar values | Arsh | committed `9e35703`, on GitHub: 37 tests; reviews "fix" and "fix", 5 findings fixed |
+| S7 control parsing | Arsh with Seyoung | committed `d2c2958`, on GitHub: 256 tests; reviews "ship" and "ship" |
+| S4b sample clock, S4 fixes, simulator, scenarios | Kev | committed `8ef717d`, on GitHub: 116 tests, the anchor among them |
+| S5 calibration | Arsh | finished, not committed: reviews found 1 major and 3 minor (2 fixed, 2 rejected with evidence); 85 of 85 tests. Its commit agent refused only because its instructions named the deleted `step-2` branch |
+| S6 rotation tools | Danyal | built (62 tests), not committed. Both reviewers found the same blocker: `alignPods` returns a wrong rotation when the two directions are opposite. Also 1 major, 6 minor. Not fixed yet |
+| S6 Kalman filter | Danyal | built, not committed; both reviews were stopped by the limit, and again at 21:40 |
+| S6 filters | Danyal | built, not committed; reviews "ship" and "ship" with 7 minor findings. A fix was half done when the run stopped |
+| S6/S7 scheduler | Kev | not committed; its build was stopped twice, the second time half done |
+
+**The stopped run, 2026-12-01 21:40.** `step2-leaves-finish` (run `wf_ee8869a4-217`) had started six agents: the fix
+of the rotation tools, the build of the scheduler, the commit of calibration, two Kalman reviews and the fix of the
+filters. None reported. The filters' fix and the scheduler's build had begun editing files (`filters/deadband.ts`,
+`index.ts`, `oneeuro.ts`, `slerp.ts`, `scheduler.ts` and their tests: 11 files, about 360 lines). Those edits are
+unverified. The rotation tools were untouched. The whole working tree at 21:45 is kept in the local ref
+`refs/backup/step2-finish-stopped-2026-12-01`. The tree before the run is `refs/backup/pre-pull-2026-12-01`, so the
+run's edits are exactly the difference between the two (apart from this logbook).
 
 **The usage limit, 2026-12-01 about 14:30.** All eight leaf builders were stopped by the plan's 5-hour usage limit
 (reset at 18:20 Phoenix time) before any of them reported. Their files stayed in the working tree: about 5,300 new lines,
@@ -82,10 +112,33 @@ all of `svd_tools.ts` and its tests. Nothing of this is verified by a reviewer y
 
 **What changes after it.** Smaller units of work, a few at a time, each committed as soon as its checks pass, so a
 limit costs at most the units in flight.
-| 2 | M3 integration: C1 channels and control handler, C2 pipeline, records, replay and transports; then C3 the M3 gate as tests; a three-lens review; one fix pass | waits for 1a |
-| 3 | M4 integration: fixed-rate output and filter switching in the channels, the filter comparison, the Kalman worked example, performance, the Max smoke recipe | waits for 1b and 2 |
-| 4 | Documents: `README.md`, `PIPELINE.md`, `PROTOCOL.md`, `FILTERS.md`, `MATH.md`, `DECISIONS.md` (D-23 to D-40), `WORKLOG.md`, `NEXT_SESSION.md` | waits for 3 |
-| 5 | The gates of M3 and M4 run from a clean clone; push; the pull request | waits for 4 |
+
+**The usage limit again, 2026-12-01 about 19:30.** The relaunched build (`step2-leaves-pool`, three modules at a time)
+ran 2 h 23 min and used about 7.6 million subagent tokens. It finished 27 of its 35 agents before the limit (reset
+19:50) stopped the last 8. Each finished agent's result is kept in the run's journal, so nothing finished was lost. The
+recorded results, module by module, were written to notes files for the next run (see **Next action**).
+
+## Phase 2: Teaching, run 1
+
+**Its law and its plan.** The law is the teacher prompt. This run's plan is `docs/learn/PLAN.md`: what is taught now
+and what waits, where the run departs from the prompt and why, and the conventions that let a script check every
+number and every code quote in the lessons.
+
+**Where it works.** In a separate git worktree of `main` (`learn-wt`, in this machine's session scratchpad), so the
+uncommitted Step 2 work can neither leak into the course's commits nor break its checks. Commits made there are
+fast-forwarded into `main` here after each stage. The Python laboratory runs in a virtual environment in the same
+scratchpad: Python 3.12, numpy, matplotlib, pytest, mypy.
+
+| Stage | Work | State |
+|---|---|---|
+| 1 | The foundation: the lab package, the `Quaternion` and the frame map proven equal to the bridge on shared fixtures, the example, figure and lesson checkers, `NOTATION.md`, the course map, the CI job `lab-tests` | running (`learn-foundation`, run `wf_7da588d2-b23`) |
+| 2 | Topics 03 and 04, the quaternion lessons, which set the model for the rest | waits for 1 |
+| 3 | Topics 10, 11 and 02 | waits for 2 |
+| 4 | Topics 06, 07, 01 and 00 | waits for 3 |
+| 5 | Glossary, references with every link checked, open questions, study plan, the README's study paths, WORKLOG; every check in a clean clone; push | waits for 4 |
+
+Each topic: one author writes the lab module, the worked examples, the figures, both lessons and the solutions; an
+independent reviewer checks it against the prompt's §2, fixes what is wrong and commits it.
 
 ## Branches
 
@@ -95,6 +148,21 @@ On 2026-12-01 Kev asked to merge every branch into `main`, and then to keep only
 - Then `m3` and `step-2`, both wholly inside `main`, were deleted on GitHub and on this computer (`2d38c93`).
 - From then on every phase works on `main`. Verified modules are committed there as they pass, and pushed after the
   whole suite passes in a clean clone.
+
+## Teammates' work that reached `main`
+
+**Danyal's Max commits, 2026-12-01.** Danyal pushed `ba0ca8c` ("the_update_patch", 19:37) and `f52d576` ("changed
+environment", 19:55). They rework `max/Mesquite/patchers/bridge_starter.maxpat` in Max and add two HDR environment
+images beside it: `mesquite-neon-desert.exr` (3.3 MB) and `rogland_sunset_4k.exr` (96.9 MB). Kev pulled them the same
+evening. The pull's merge was finished at 21:45 as `de9e690`, which holds only Danyal's two commits; the uncommitted
+Step 2 work stayed out of it. In a clean clone `de9e690` passed every check (lint, type-check, 561 tests, build, and
+the anchor: 22827 messages, SHA-256 `ddb1dfa3…c1616`, `VERIFY OK`, all *simulated*), and it was pushed to GitHub.
+Two points follow, each with the default the conductor works by until Danyal answers:
+
+| Point | Default in force |
+|---|---|
+| `scripts/make_max_starter.py` says "Edit this script, not the .maxpat". The patch is now edited by hand in Max, so running the script would overwrite Danyal's work | Danyal's patch is the source. Nobody runs the script over it, and Step 2's Max smoke check uses his patch. A patch written by the script goes to a new file name |
+| `rogland_sunset_4k.exr` is 96.9 MB, close to GitHub's limit of 100 MB per file, and every clone and every CI run downloads it. The patch loads it with `@edge_length 1024`. `mesquite-neon-desert.exr` is no longer referenced by the patch | Left as it is: the images are Danyal's call. A suggestion for him: a 2k image, or Git LFS |
 
 ## Findings carried from the audit of 2026-11-28
 
@@ -138,15 +206,25 @@ The conductor asked these once and did not wait. A default holds until a person 
 
 ## Next action
 
-Stages 1a and 1b run as one background workflow, `step2-leaves-pool` (started 2026-12-01 15:10): the eight modules,
-three at a time, M3 first. Each is finished, reviewed from two lenses (maths; contract), fixed, and committed locally on
-`main` (the branch was called `step-2` until 15:40) with a subject line `Step 2: <module>`. **If it is cut off:** `git log --oneline` shows which modules are
-committed (they are verified). Relaunch the workflow script (saved in this machine's Claude session folder,
-`workflows/scripts/step2-leaves-pool-*.js`) with `args: {"pool": 3, "skip": [<the committed module keys>]}`. The keys
-are `mapping`, `timing`, `calibration`, `parse`, `rotation-tools`, `kalman`, `filters`, `scheduler`. Then:
-1. decide the engineers' requests about the shared files (`src/core/types.ts`, `src/core/config.ts`,
-   `config/default.yaml`, `src/channels/filters/common.ts`);
-2. start stage 2 (M3 integration) once the four M3 modules are committed.
+**Teaching (phase 2).** The background workflow `learn-foundation` (run `wf_7da588d2-b23`, started 2026-12-01 21:55)
+builds and reviews stage 1. When it reports: read the review, commit the foundation in the worktree, fast-forward
+`main` here, and launch stage 2. **If the run is cut off:** `git log` shows the committed stages and topics, each
+checked before its commit. Files written but not committed stay in the worktree; look at them before relaunching the
+stage. `docs/learn/PLAN.md` §5 lists the stages.
+
+**Step 2 (phase 1) is paused** until Kev says to resume it. To resume:
+1. Decide what to do with the stopped run's half-done edits (see "The stopped run" above): let the fix and build
+   agents finish them, or take those files back to `refs/backup/pre-pull-2026-12-01` first.
+2. Relaunch for the five modules left (calibration's commit; the rotation tools' fix and recheck; the Kalman reviews
+   and fix; the filters' fix; the scheduler). Each module's recorded reviews are in this machine's session scratchpad
+   (`s2/notes/<module>.md`), and the stopped run's script is saved as `workflows/scripts/step2-leaves-finish-*.js` in
+   the Claude session folder.
+3. Then decide the engineers' requests about the shared files (`src/core/types.ts`, `src/core/config.ts`,
+   `config/default.yaml`, `src/channels/filters/common.ts`). For example, the mapping's ε constants and the rotation
+   tools' thresholds belong in `config/default.yaml` (CLAUDE.md: every default lives there).
+4. Start stage 2 (M3 integration). Its workflow script is drafted in the session scratchpad (`wf_m3_integrate.js`,
+   updated for `main` and told never to regenerate Danyal's patch).
+5. When Step 2's modules are on `main`, run the teacher prompt again for topics 05, 08, 09 and 12–15.
 
 ## How to resume in a new session
 
