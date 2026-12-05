@@ -93,3 +93,27 @@ Where it ran: a cloud Linux workspace, Node 22, no USB port, no Max. See decisio
 - **Nothing has been opened in Max.**
 - The four start-of-session questions are unanswered (D-01).
 - No remote, so no pull requests; milestones are `--no-ff` merges (D-18).
+
+---
+
+## 2026-12-03 — Max: background music steered by two pods
+
+**Done**
+- `bridge_starter.maxpat`: new panel 5 "Sound". `sfplay~ 2` plays `background_music.mp3`, added beside
+  the patch, on a loop.
+- LeftFoot's sideways tilt X drives a stereo balance (left −1, centre 0, right +1); RightLeg's drives a stereo
+  `lores~` low-pass cutoff (222 Hz … 2000 Hz … 18 kHz, exponential). Tilt right makes the value larger.
+- `[p triangles]` and `[p squares]` gained a third outlet `tilt_xyz` = steered position − home, taken before the
+  wander and the smash. "Center movement" sets its zero. Existing outlets and connections are unchanged.
+- Documented in `docs/MAX.md` ("Sound: background music (panel 5)").
+
+**Tested**
+- A script checked every patch line: both ends exist, outlet and inlet numbers are in range. The file is valid JSON
+  and, apart from the additions, differs from the previous version only in the window width, the subtitle and the
+  description.
+- The mapping, worked out by hand: tilt −1 / −0.5 / 0 / 0.5 / 1 gives pan gains L 1/1/1/0.54/0, R 0/0.54/1/1/1 and
+  cutoffs 222/667/2000/6000/18000 Hz.
+
+**Open**
+- **Not opened in Max yet**: listen with the suit or the simulator, and tune the numbers in panel 5 (all of them
+  `assumption`: range 1.0, cutoff 2000 Hz ×/÷ 9, resonance 0.3, 30 ms smoothing, volume 0.7).

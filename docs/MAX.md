@@ -71,6 +71,24 @@ Open the patch. A `jit.world` window opens by itself.
 | 10 | Click `/mesquite/channel/list` and `/mesquite/channel/half/info` | The reply box lists `full:LeftHand:delta half:LeftHand:delta abs:LeftHand:absolute` (or the pod you chose), then `half`'s settings as JSON. | ☐ |
 | 11 | Click the marker size presets `1.5`, then `0.7`, then `1.` (panel 4) | All three markers and their faint lines grow, shrink and return together. Their turns do not change. This step works even before M3. | ☐ |
 
+## Sound: background music (panel 5)
+
+Panel 5 plays `background_music.mp3`, which sits next to the patch, with `sfplay~` on a loop. Two pods steer it,
+each by its sideways tilt X, the same value that moves its flock left and right in the 3D window:
+
+| Pod | Controls | Tilt left (−1) | Centre (0) | Tilt right (+1) |
+|---|---|---|---|---|
+| LeftFoot (triangles) | stereo pan | left only | both sides full | right only |
+| RightLeg (squares) | low-pass cutoff | 222 Hz (dark) | 2000 Hz | 18 kHz (open) |
+
+- The tilt comes from a new third outlet of `[p triangles]` and `[p squares]`: the steered position minus home,
+  before the wander and the smash, so the sound does not jitter. **Center movement** (panel 4) sets the centre (0).
+- **Tilt range** sets the tilt X that reaches full left or right; beyond it the value is clipped to −1…+1.
+- The pan is a balance law: in the centre both sides play at full level; moving right turns the left side down.
+- Click **Play** (it also turns audio on). The speaker button turns audio off.
+- Every number in the panel (range 1.0, cutoff 2000 Hz ×/÷ 9, resonance 0.3, 30 ms smoothing, volume 0.7) is an
+  `assumption`, to tune by ear. **Not yet opened in Max.**
+
 ## The messages, exactly
 
 What the bridge sends to Max (UDP 9000), for example at the +90° turn about Y after a zero:
